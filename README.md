@@ -32,11 +32,12 @@ Appen är versionerad (`1.0.0`). Alla tillgångar i `index.html` laddas med `?v=
 
 ### Redigera (sparas som en ny PDF)
 - **Highlight** / **Understryk** – markera text i dokumentet
+- **Ändra text** – markera befintlig text och skriv ersättningstext (gamla texten täcks över, både i vyn och i exporterad PDF)
 - **Text** – klicka på sidan och skriv egen text
 - **Anteckning** – lämna en kommentar på sidan
 - **Rektangel** / **Linje** – dra för att rita former
 - Färgväljare för alla markeringar
-- **Radera** – klicka på en markering för att ta bort den, eller Ctrl+Z för att ångra
+- **Radera** – klicka på en ändring för att ta bort den; **Ångra** (Ctrl+Z) eller **Rensa alla**
 - **Exportera PDF** (Ctrl+S) – laddar ner `filnamn-redigerad.pdf` med alla ändringar inbakade (markeringar, text, anteckningar, former **och sidrotation**)
 
 > Obs: PDF saknar struktur för att redigera befintlig text "på plats", därför läggs ändringar till som överlagring/annoteringar i den exporterade filen.

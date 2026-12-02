@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.9';
+const APP_VERSION = '1.1.0';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -549,6 +549,28 @@ function updateOverlay(n, viewport) {
       t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
       t.textContent = e.text;
       g.appendChild(t);
+    } else if (e.type === 'edittext') {
+      for (const q of e.quads) {
+        const [x1, y1] = toVp(q.x, q.y + q.h);
+        const [x2, y2] = toVp(q.x + q.w, q.y);
+        const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r.setAttribute('x', Math.min(x1, x2));
+        r.setAttribute('y', Math.min(y1, y2));
+        r.setAttribute('width', Math.abs(x2 - x1));
+        r.setAttribute('height', Math.abs(y2 - y1));
+        r.setAttribute('fill', '#ffffff');
+        g.appendChild(r);
+      }
+      const q0 = e.quads[0];
+      const [tx, ty] = toVp(q0.x, q0.y + q0.h * 0.2);
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', tx);
+      t.setAttribute('y', ty);
+      t.setAttribute('font-size', e.size * viewport.scale);
+      t.setAttribute('fill', e.color);
+      t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
+      t.textContent = e.text;
+      g.appendChild(t);
     } else if (e.type === 'rect') {
       const [x1, y1] = toVp(e.x, e.y + e.h);
       const [x2, y2] = toVp(e.x + e.w, e.y);
@@ -573,12 +595,11 @@ function updateOverlay(n, viewport) {
       l.setAttribute('stroke-width', 2);
       g.appendChild(l);
     }
-    if (state.tool === 'eraser') {
-      g.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        removeEdit(e.id);
-      });
-    }
+    g.addEventListener('click', (ev) => {
+      if (state.tool !== 'eraser') return;
+      ev.stopPropagation();
+      removeEdit(e.id);
+    });
     svg.appendChild(g);
   }
 }
@@ -658,6 +679,10 @@ async function exportPdf() {
     } else if (e.type === 'note') {
       page.drawRectangle({ x: e.x, y: e.y, width: 16, height: 16, color: rgb(1, 0.84, 0.04) });
       page.drawText(e.text, { x: e.x + 22, y: e.y + 4, size: 10, font, color: rgb(0.2, 0.2, 0.2) });
+    } else if (e.type === 'edittext') {
+      for (const q of e.quads) page.drawRectangle({ x: q.x, y: q.y, width: q.w, height: q.h, color: rgb(1, 1, 1) });
+      const q0 = e.quads[0];
+      page.drawText(e.text, { x: q0.x, y: q0.y + q0.h * 0.2, size: e.size, font, color: col });
     } else if (e.type === 'rect') {
       page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, borderColor: col, borderWidth: 2 });
     } else if (e.type === 'line') {
@@ -704,6 +729,7 @@ $$('.tool').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.t
 $('#colorPicker').addEventListener('input', (e) => { state.color = e.target.value; });
 
 $('#btnUndo').addEventListener('click', () => { if (state.edits.length) removeEdit(state.edits[state.edits.length - 1].id); });
+$('#btnClear').addEventListener('click', () => { state.edits = []; updateStatus(); rerender(); });
 $('#btnExport').addEventListener('click', exportPdf);
 
 const searchBar = $('#searchBar');
@@ -757,12 +783,18 @@ document.addEventListener('mouseup', (e) => {
     }
     return;
   }
-  if (e.target.closest && e.target.closest('.page') && (state.tool === 'highlight' || state.tool === 'underline')) {
+  if (e.target.closest && e.target.closest('.page') && (state.tool === 'highlight' || state.tool === 'underline' || state.tool === 'edittext')) {
     const n = pageFromEvent(e);
     const quads = selectionToQuads(n);
-    console.log('[pdf-lasare] mouseup highlight, quads:', quads ? quads.length : null);
+    console.log('[pdf-lasare] mouseup markering, quads:', quads ? quads.length : null);
     if (quads) {
-      addEdit({ type: state.tool, page: n, quads });
+      if (state.tool === 'edittext') {
+        showPopup(e.clientX, e.clientY, (text) => {
+          addEdit({ type: 'edittext', page: n, quads, text, size: Math.max(8, quads[0].h * 0.8) });
+        });
+      } else {
+        addEdit({ type: state.tool, page: n, quads });
+      }
       window.getSelection().removeAllRanges();
     }
   }
