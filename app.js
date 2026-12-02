@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.8';
+const APP_VERSION = '1.0.9';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -463,7 +463,8 @@ function eventToPdfPoint(e, n) {
   const base = state.baseViewports[n];
   const scale = computeScale(n);
   const viewport = page.getViewport({ scale, rotation: (base.rotation + state.rotation) % 360 });
-  return viewport.convertToPdfPoint(e.clientX - rect.left, e.clientY - rect.top);
+  const pt = viewport.convertToPdfPoint(e.clientX - rect.left, e.clientY - rect.top);
+  return { x: pt[0], y: pt[1] };
 }
 
 function addEdit(edit) {
@@ -599,7 +600,7 @@ function selectionToQuads(n) {
   const quads = rects.map((r) => {
     const a = viewport.convertToPdfPoint(r.left - shellRect.left, r.top - shellRect.top);
     const b = viewport.convertToPdfPoint(r.right - shellRect.left, r.bottom - shellRect.top);
-    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+    return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) };
   });
   return quads;
 }
