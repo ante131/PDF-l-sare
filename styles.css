@@ -169,6 +169,7 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   padding: 8px 14px;
   z-index: 99;
   font-size: 13px;
+  pointer-events: none;
 }
 
 #searchBar[hidden] { display: none; }

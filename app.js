@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -55,10 +55,15 @@ const toRgb = (hex) => {
   return rgb(c.r / 255, c.g / 255, c.b / 255);
 };
 
+const storage = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* file:// kan blockera localStorage */ } },
+};
+
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $('#btnTheme').textContent = theme === 'dark' ? '☀️' : '🌙';
-  localStorage.setItem('pdf-theme', theme);
+  storage.set('pdf-theme', theme);
 }
 
 function setTool(tool) {
@@ -812,7 +817,7 @@ window.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => { if (state.fitMode) rerender(); }, 150);
 });
 
-applyTheme(localStorage.getItem('pdf-theme') || 'dark');
+applyTheme(storage.get('pdf-theme') || 'dark');
 setTool('select');
 updateStatus();
 document.title = 'PDF-läsare v' + APP_VERSION;
