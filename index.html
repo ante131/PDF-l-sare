@@ -12,21 +12,21 @@
   <button id="btnOpen" title="Öppna PDF (Ctrl+O)">Öppna</button>
   <span id="fileName" title="">Ingen fil öppnad</span>
 
-  <span class="sep"></span>
-
-  <button id="btnZoomOut" title="Zooma ut (-)">−</button>
-  <select id="zoomSelect" title="Zoom">
-    <option value="0.5">50%</option>
-    <option value="0.75">75%</option>
-    <option value="1" selected>100%</option>
-    <option value="1.25">125%</option>
-    <option value="1.5">150%</option>
-    <option value="2">200%</option>
-    <option value="width">Anpassa bredd</option>
-    <option value="page">Anpassa sida</option>
-  </select>
-  <button id="btnZoomIn" title="Zooma in (+)">+</button>
-  <button id="btnRotate" title="Rotera 90°">Rotera</button>
+  <div class="tbCenter">
+    <button id="btnZoomOut" title="Zooma ut (-)">−</button>
+    <select id="zoomSelect" title="Zoom">
+      <option value="0.5">50%</option>
+      <option value="0.75">75%</option>
+      <option value="1" selected>100%</option>
+      <option value="1.25">125%</option>
+      <option value="1.5">150%</option>
+      <option value="2">200%</option>
+      <option value="width">Anpassa bredd</option>
+      <option value="page">Anpassa sida</option>
+    </select>
+    <button id="btnZoomIn" title="Zooma in (+)">+</button>
+    <button id="btnRotate" title="Rotera 90°">Rotera</button>
+  </div>
 
   <span class="sep"></span>
 
@@ -62,6 +62,8 @@
   <button id="btnDelPage" title="Ta bort aktuell sida">Ta bort sida</button>
   <button id="btnDupPage" title="Duplicera aktuell sida">Duplicera sida</button>
   <button id="btnOrig" title="Ladda ner originalfilen utan ändringar">Original</button>
+  <button id="btnToWord" title="Spara texten som Word-dokument (.docx)">PDF→Word</button>
+  <button id="btnFromWord" title="Öppna en Word-fil (.docx) och gör om den till PDF">Word→PDF</button>
   <button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button>
   <button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button>
 </header>
@@ -99,9 +101,12 @@
 </div>
 
 <input type="file" id="fileInput" accept="application/pdf" hidden>
+<input type="file" id="docxInput" accept=".docx" hidden>
 
-<script src="vendor/pdf.js?v=1.2.0"></script>
-<script src="vendor/pdf-lib.min.js?v=1.2.0"></script>
-<script src="app.js?v=1.2.0"></script>
+<script src="vendor/pdf.js?v=1.3.0"></script>
+<script src="vendor/pdf-lib.min.js?v=1.3.0"></script>
+<script src="vendor/jszip.min.js?v=1.3.0"></script>
+<script src="app.js?v=1.3.0"></script>
+
 </body>
 </html>

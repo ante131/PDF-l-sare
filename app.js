@@ -1,4 +1,4 @@
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -205,6 +205,86 @@ async function duplicateCurrentPage() {
   state.edits = state.edits.map((e) => (e.page > at ? { ...e, page: e.page + 1 } : e)).concat(copiedEdits);
   await loadDocument(bytes, state.fileName);
   scrollToPage(at + 1);
+}
+
+function escapeXml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function exportDocx() {
+  if (!state.doc) return;
+  const paras = [];
+  for (let n = 1; n <= state.pageCount; n++) {
+    const page = await state.doc.getPage(n);
+    const tc = await page.getTextContent();
+    const text = tc.items.map((i) => i.str).join(' ');
+    for (const line of text.split(/\n+/)) {
+      const t = line.trim();
+      if (t) paras.push(t);
+    }
+    paras.push('');
+  }
+  const body = paras.map((p) => `<w:p><w:r><w:t xml:space="preserve">${escapeXml(p)}</w:t></w:r></w:p>`).join('');
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`;
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const zip = new window.JSZip();
+  zip.file('[Content_Types].xml', contentTypes);
+  zip.folder('_rels').file('.rels', rels);
+  zip.folder('word').file('document.xml', documentXml);
+  const blob = await zip.generateAsync({ type: 'blob' });
+  downloadBlob(blob, state.fileName.replace(/\.pdf$/i, '') + '.docx');
+}
+
+async function openDocx(file) {
+  try {
+    const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
+    const entry = zip.file('word/document.xml');
+    if (!entry) { showError('Hittade ingen word/document.xml — bara .docx stöds'); return; }
+    const xml = await entry.async('string');
+    const dom = new DOMParser().parseFromString(xml, 'application/xml');
+    const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const paras = [...dom.getElementsByTagNameNS(W, 'p')].map((p) =>
+      [...p.getElementsByTagNameNS(W, 't')].map((t) => t.textContent).join('')
+    );
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const fontSize = 11, leading = 15, margin = 50;
+    const pageW = 595, pageH = 842;
+    const maxW = pageW - margin * 2;
+    let page = doc.addPage([pageW, pageH]);
+    let y = pageH - margin;
+    for (const para of paras) {
+      const words = para.split(/\s+/).filter(Boolean);
+      let line = '';
+      const flush = () => {
+        if (!line) return;
+        if (y < margin) { page = doc.addPage([pageW, pageH]); y = pageH - margin; }
+        page.drawText(line, { x: margin, y, size: fontSize, font });
+        y -= leading;
+        line = '';
+      };
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (font.widthOfTextAtSize(test, fontSize) > maxW) { flush(); line = w; } else { line = test; }
+      }
+      flush();
+      y -= leading * 0.4;
+    }
+    const bytes = await doc.save();
+    await loadDocument(bytes, file.name.replace(/\.docx$/i, '.pdf'));
+  } catch (err) {
+    console.error(err);
+    showError('Kunde inte läsa Word-filen: ' + (err && err.message ? err.message : err));
+  }
 }
 
 async function downloadOriginal() {
@@ -831,6 +911,9 @@ $('#btnEdits').addEventListener('click', () => { const p = $('#editPanel'); p.hi
 $('#btnDelPage').addEventListener('click', deleteCurrentPage);
 $('#btnDupPage').addEventListener('click', duplicateCurrentPage);
 $('#btnOrig').addEventListener('click', downloadOriginal);
+$('#btnToWord').addEventListener('click', exportDocx);
+$('#btnFromWord').addEventListener('click', () => $('#docxInput').click());
+$('#docxInput').addEventListener('change', (e) => { if (e.target.files[0]) openDocx(e.target.files[0]); e.target.value = ''; });
 $('#btnExport').addEventListener('click', exportPdf);
 
 const searchBar = $('#searchBar');

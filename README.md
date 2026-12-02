@@ -46,6 +46,7 @@ Appen är versionerad (`1.0.0`). Alla tillgångar i `index.html` laddas med `?v=
 
 - [PDF.js](https://mozilla.github.io/pdf.js/) (v3.11.174, UMD) – rendering, textlager, sökning (`vendor/pdf.js`, `vendor/pdf.worker.js`)
 - [pdf-lib](https://pdf-lib.js.org/) (v1.17.1, UMD) – skapa och exportera redigerade PDF:er (`vendor/pdf-lib.min.js`)
+- [JSZip](https://stuk.github.io/jszip/) (v3.10.2, UMD) – skapa/läsa .docx-filer för PDF↔Word (`vendor/jszip.min.js`)
 - Ingen build-step, ingen backend — ren HTML/CSS/JS
 
 ## Filstruktur
