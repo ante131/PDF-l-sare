@@ -10,6 +10,7 @@ const appJs = read('app.js');
 const css = read('styles.css');
 const pdfJs = read('vendor/pdf.js');
 const pdfLib = read('vendor/pdf-lib.min.js');
+const pdfWorker = read('vendor/pdf.worker.js');
 
 const version = (appJs.match(/APP_VERSION = '([^']+)'/) || [])[1] || '1.0.0';
 
@@ -20,10 +21,10 @@ const out = html
   .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>\n${escCss(css)}\n</style>`)
   .replace(/<script src="vendor\/pdf\.js[^"]*"><\/script>/, () => `<script>\n${escJs(pdfJs)}\n</script>`)
   .replace(/<script src="vendor\/pdf-lib\.min\.js[^"]*"><\/script>/, () => `<script>\n${escJs(pdfLib)}\n</script>`)
-  .replace(/<script src="app\.js[^"]*"><\/script>/, () => `<script>\n${escJs(appJs)}\n</script>`)
+  .replace(/<script src="app\.js[^"]*"><\/script>/, () => `<script>\n${escJs(pdfWorker)}\n</script>\n<script>\n${escJs(appJs)}\n</script>`)
   .replace(/<title>[^<]*<\/title>/, () => `<title>PDF-läsare v${version} (enkel fil)</title>`);
 
-if (out.includes('vendor/pdf.js?') || out.includes('app.js?') || out.includes('styles.css?')) {
+if (out.includes('vendor/pdf.js?') || out.includes('app.js?') || out.includes('styles.css?') || out.includes('pdf-lib.min.js?')) {
   throw new Error('Inlining misslyckades — kontrollera index.html');
 }
 

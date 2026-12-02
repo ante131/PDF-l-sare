@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
@@ -7,6 +7,21 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+function showError(msg) {
+  let bar = $('#errorBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'errorBar';
+    document.body.appendChild(bar);
+  }
+  bar.textContent = 'Fel: ' + msg;
+  bar.hidden = false;
+  clearTimeout(showError._t);
+  showError._t = setTimeout(() => { bar.hidden = true; }, 15000);
+}
+window.addEventListener('error', (e) => showError(e.message));
+window.addEventListener('unhandledrejection', (e) => showError((e.reason && e.reason.message) || String(e.reason)));
 
 const state = {
   doc: null,
@@ -61,6 +76,7 @@ async function openFile(file) {
 }
 
 async function loadDocument(bytes, name) {
+  try {
   state.rawBytes = bytes instanceof ArrayBuffer ? bytes : bytes.slice().buffer;
   state.doc = await pdfjsLib.getDocument({
     data: state.rawBytes.slice(0),
@@ -90,6 +106,10 @@ async function loadDocument(bytes, name) {
   buildThumbnails();
   rerender();
   scrollToPage(1, 'auto');
+  } catch (err) {
+    console.error(err);
+    showError('Kunde inte öppna "' + name + '": ' + (err && err.message ? err.message : err));
+  }
 }
 
 async function createSamplePdf() {

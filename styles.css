@@ -159,6 +159,18 @@ body {
 .editLayer .edit { pointer-events: none; }
 body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
 
+#errorBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: #c0392b;
+  color: #fff;
+  padding: 8px 14px;
+  z-index: 99;
+  font-size: 13px;
+}
+
 #dropOverlay {
   position: absolute;
   inset: 0;

@@ -4,7 +4,7 @@ En egen, lokal PDF-läsare och -redigerare som körs direkt i webbläsaren. Inge
 
 ## Kom igång
 
-**En enda fil:** ladda ner [`pdf-lasare.html`](pdf-lasare.html) (se "Download"-knappen på filens GitHub-sida) och dubbelklicka på den — klart. Alla bibliotek är inbakade i filen.
+**En enda fil:** ladda ner [`pdf-lasare.html`](pdf-lasare.html) (se "Download"-knappen på filens GitHub-sida) och dubbelklicka på den — klart. Alla bibliotek är inbakade i filen, även pdf.js-workern, så den fungerar direkt via `file://` utan några externa filer.
 
 **Eller hela repo:t:** dubbelklicka på `index.html` — fungerar direkt från fil (`file://`), ingen webbserver behövs. Vill du ändå köra en lokal server går det också:
 
