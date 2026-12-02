@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.8';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -261,6 +261,8 @@ async function renderPage(n) {
   p.canvas.style.width = viewport.width + 'px';
   p.canvas.style.height = viewport.height + 'px';
   p.svg.setAttribute('viewBox', `0 0 ${viewport.width} ${viewport.height}`);
+  p.svg.setAttribute('width', viewport.width);
+  p.svg.setAttribute('height', viewport.height);
   p.svg.style.width = viewport.width + 'px';
   p.svg.style.height = viewport.height + 'px';
   p.textDiv.style.width = viewport.width + 'px';
@@ -723,12 +725,13 @@ $('#btnSearchPrev').addEventListener('click', () => gotoMatch(-1));
 
 const viewerWrap = $('#viewerWrap');
 
-viewerWrap.addEventListener('mousedown', (e) => {
+document.addEventListener('mousedown', (e) => {
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
+  console.log('[pdf-lasare] mousedown på sida', n, 'verktyg:', state.tool);
   if (state.tool === 'rect' || state.tool === 'line') {
     const pt = eventToPdfPoint(e, n);
-    if (!pt) return;
+    if (!pt) { console.warn('[pdf-lasare] ingen pdf-punkt för sida', n); return; }
     state.dragStart = { n, pt };
     e.preventDefault();
   }
@@ -740,10 +743,11 @@ window.addEventListener('mousemove', (e) => {
   if (cur) state.dragStart.cur = cur;
 });
 
-window.addEventListener('mouseup', (e) => {
+document.addEventListener('mouseup', (e) => {
   if (state.dragStart) {
     const { n, pt, cur } = state.dragStart;
     state.dragStart = null;
+    console.log('[pdf-lasare] mouseup efter drag, cur:', !!cur);
     if (!cur) return;
     if (state.tool === 'rect') {
       addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y) });
@@ -752,9 +756,10 @@ window.addEventListener('mouseup', (e) => {
     }
     return;
   }
-  if (e.target.closest('.page') && (state.tool === 'highlight' || state.tool === 'underline')) {
+  if (e.target.closest && e.target.closest('.page') && (state.tool === 'highlight' || state.tool === 'underline')) {
     const n = pageFromEvent(e);
     const quads = selectionToQuads(n);
+    console.log('[pdf-lasare] mouseup highlight, quads:', quads ? quads.length : null);
     if (quads) {
       addEdit({ type: state.tool, page: n, quads });
       window.getSelection().removeAllRanges();
@@ -762,12 +767,13 @@ window.addEventListener('mouseup', (e) => {
   }
 });
 
-viewerWrap.addEventListener('click', (e) => {
+document.addEventListener('click', (e) => {
   const n = pageFromEvent(e);
   if (!n) return;
+  console.log('[pdf-lasare] klick på sida', n, 'verktyg:', state.tool);
   if (state.tool === 'text' || state.tool === 'note') {
     const pt = eventToPdfPoint(e, n);
-    if (!pt) return;
+    if (!pt) { console.warn('[pdf-lasare] ingen pdf-punkt för sida', n); return; }
     showPopup(e.clientX, e.clientY, (text) => {
       addEdit({ type: state.tool, page: n, x: pt.x, y: pt.y, text, size: 14 });
     });
