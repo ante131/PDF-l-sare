@@ -9,9 +9,10 @@
 <body>
 
 <header id="toolbar">
-  <button id="btnOpen" title="Öppna PDF (Ctrl+O)">Öppna</button>
-  <span id="fileName" title="">Ingen fil öppnad</span>
-
+  <div class="tbLeft">
+    <button id="btnOpen" title="Öppna PDF (Ctrl+O)">Öppna</button>
+    <span id="fileName" title="">Ingen fil öppnad</span>
+  </div>
   <div class="tbCenter">
     <button id="btnZoomOut" title="Zooma ut (-)">−</button>
     <select id="zoomSelect" title="Zoom">
@@ -27,10 +28,9 @@
     <button id="btnZoomIn" title="Zooma in (+)">+</button>
     <button id="btnRotate" title="Rotera 90°">Rotera</button>
   </div>
+  <div class="tbRight">
 
-  <span class="sep"></span>
-
-  <button id="btnSearch" title="Sök (Ctrl+F)">Sök</button>
+    <button id="btnSearch" title="Sök (Ctrl+F)">Sök</button>
   <button id="btnPrevPage" title="Föregående sida">◀</button>
   <input id="pageInput" type="number" min="1" value="1" title="Sidnummer">
   <span id="pageCount">/ 0</span>
@@ -66,6 +66,7 @@
   <button id="btnFromWord" title="Öppna en Word-fil (.docx) och gör om den till PDF">Word→PDF</button>
   <button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button>
   <button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button>
+  </div>
 </header>
 
 <div id="searchBar" hidden>
@@ -103,10 +104,10 @@
 <input type="file" id="fileInput" accept="application/pdf" hidden>
 <input type="file" id="docxInput" accept=".docx" hidden>
 
-<script src="vendor/pdf.js?v=1.3.0"></script>
-<script src="vendor/pdf-lib.min.js?v=1.3.0"></script>
-<script src="vendor/jszip.min.js?v=1.3.0"></script>
-<script src="app.js?v=1.3.0"></script>
+<script src="vendor/pdf.js?v=1.3.1"></script>
+<script src="vendor/pdf-lib.min.js?v=1.3.1"></script>
+<script src="vendor/jszip.min.js?v=1.3.1"></script>
+<script src="app.js?v=1.3.1"></script>
 
 </body>
 </html>

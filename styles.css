@@ -43,15 +43,16 @@ body {
   border-bottom: 1px solid var(--border);
   z-index: 10;
 }
+.tbLeft { display: flex; align-items: center; gap: 6px; }
 .tbCenter {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
+.tbRight { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 #toolbar button, #toolbar select, #searchBar button {
   background: var(--panel2);
   color: var(--text);
@@ -189,13 +190,15 @@ body {
 }
 .page canvas { display: block; }
 
-.textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; }
+.textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; user-select: text; -webkit-user-select: text; }
 .textLayer span {
   position: absolute;
   white-space: pre;
   cursor: text;
   color: transparent;
   transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
 }
 .textLayer ::selection { background: rgba(80, 140, 255, 0.4); }
 .textLayer mark.searchHit { background: rgba(255, 200, 0, 0.55); color: transparent; border-radius: 2px; }
