@@ -1,7 +1,7 @@
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 
 const pdfjsLib = window.pdfjsLib;
-const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.js';
 
@@ -94,7 +94,6 @@ async function loadDocument(bytes, name) {
   state.fitMode = 'width';
   $('#fileName').textContent = name;
   $('#fileName').title = name;
-  $('#dropOverlay').hidden = true;
   $('#pageCount').textContent = '/ ' + state.pageCount;
   $('#welcome').style.display = 'none';
   $('#zoomSelect').value = 'width';
@@ -620,6 +619,12 @@ async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
   const font = await doc.embedFont(StandardFonts.Helvetica);
+  if (state.rotation) {
+    for (let i = 0; i < doc.getPageCount(); i++) {
+      const pg = doc.getPage(i);
+      pg.setRotation(degrees((pg.getRotation().angle + state.rotation) % 360));
+    }
+  }
   for (const e of state.edits) {
     const page = doc.getPage(e.page - 1);
     const col = toRgb(e.color);
@@ -654,12 +659,9 @@ $('#btnWelcomeOpen').addEventListener('click', () => $('#fileInput').click());
 $('#btnSample').addEventListener('click', createSamplePdf);
 $('#fileInput').addEventListener('change', (e) => { openFile(e.target.files[0]); e.target.value = ''; });
 
-window.addEventListener('dragover', (e) => { e.preventDefault(); $('#dropOverlay').hidden = false; });
-window.addEventListener('dragleave', (e) => { if (e.relatedTarget === null) $('#dropOverlay').hidden = true; });
-window.addEventListener('dragend', () => { $('#dropOverlay').hidden = true; });
+window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
   e.preventDefault();
-  $('#dropOverlay').hidden = true;
   openFile(e.dataTransfer.files[0]);
 });
 
@@ -784,7 +786,6 @@ window.addEventListener('keydown', (e) => {
     zoomBy(1 / 1.2);
   } else if (e.key === 'Escape') {
     searchBar.hidden = true;
-    $('#dropOverlay').hidden = true;
   }
 });
 

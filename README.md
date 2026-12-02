@@ -37,7 +37,7 @@ Appen är versionerad (`1.0.0`). Alla tillgångar i `index.html` laddas med `?v=
 - **Rektangel** / **Linje** – dra för att rita former
 - Färgväljare för alla markeringar
 - **Radera** – klicka på en markering för att ta bort den, eller Ctrl+Z för att ångra
-- **Exportera PDF** (Ctrl+S) – laddar ner `filnamn-redigerad.pdf` med alla ändringar inbakade
+- **Exportera PDF** (Ctrl+S) – laddar ner `filnamn-redigerad.pdf` med alla ändringar inbakade (markeringar, text, anteckningar, former **och sidrotation**)
 
 > Obs: PDF saknar struktur för att redigera befintlig text "på plats", därför läggs ändringar till som överlagring/annoteringar i den exporterade filen.
 
