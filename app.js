@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.5';
+const APP_VERSION = '1.0.6';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -65,6 +65,13 @@ function setTool(tool) {
   state.tool = tool;
   $$('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
   document.body.classList.toggle('toolEraser', tool === 'eraser');
+  console.log('[pdf-lasare] verktyg:', tool);
+  updateStatus();
+}
+
+function updateStatus() {
+  const el = $('#status');
+  if (el) el.textContent = 'Verktyg: ' + state.tool + ' | Ändringar: ' + state.edits.length;
 }
 
 /* ---------- Filöppning ---------- */
@@ -443,10 +450,12 @@ function pageFromEvent(e) {
 
 function eventToPdfPoint(e, n) {
   const p = state.pages.get(n);
+  const page = stateDocPage(n);
+  if (!p || !page) return null;
   const rect = p.shell.getBoundingClientRect();
   const base = state.baseViewports[n];
   const scale = computeScale(n);
-  const viewport = stateDocPage(n).getViewport({ scale, rotation: (base.rotation + state.rotation) % 360 });
+  const viewport = page.getViewport({ scale, rotation: (base.rotation + state.rotation) % 360 });
   return viewport.convertToPdfPoint(e.clientX - rect.left, e.clientY - rect.top);
 }
 
@@ -454,6 +463,8 @@ function addEdit(edit) {
   edit.id = ++state.editSeq;
   edit.color = state.color;
   state.edits.push(edit);
+  console.log('[pdf-lasare] ändring tillagd:', edit.type, 'sida', edit.page, '| totalt:', state.edits.length);
+  updateStatus();
   const p = state.pages.get(edit.page);
   if (p) {
     const base = state.baseViewports[edit.page];
@@ -467,6 +478,7 @@ function removeEdit(id) {
   if (i !== -1) {
     const page = state.edits[i].page;
     state.edits.splice(i, 1);
+    updateStatus();
     const p = state.pages.get(page);
     if (p) {
       const base = state.baseViewports[page];
@@ -567,10 +579,11 @@ function selectionToQuads(n) {
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
   const p = state.pages.get(n);
-  if (!p) return null;
+  const page = stateDocPage(n);
+  if (!p || !page) return null;
   const shellRect = p.shell.getBoundingClientRect();
   const base = state.baseViewports[n];
-  const viewport = stateDocPage(n).getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
+  const viewport = page.getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
   const range = sel.getRangeAt(0);
   const rects = [...range.getClientRects()].filter((r) =>
     r.left < shellRect.right && r.right > shellRect.left && r.top < shellRect.bottom && r.bottom > shellRect.top
@@ -709,14 +722,17 @@ viewerWrap.addEventListener('mousedown', (e) => {
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
   if (state.tool === 'rect' || state.tool === 'line') {
-    state.dragStart = { n, pt: eventToPdfPoint(e, n) };
+    const pt = eventToPdfPoint(e, n);
+    if (!pt) return;
+    state.dragStart = { n, pt };
     e.preventDefault();
   }
 });
 
 window.addEventListener('mousemove', (e) => {
   if (!state.dragStart) return;
-  state.dragStart.cur = eventToPdfPoint(e, state.dragStart.n);
+  const cur = eventToPdfPoint(e, state.dragStart.n);
+  if (cur) state.dragStart.cur = cur;
 });
 
 window.addEventListener('mouseup', (e) => {
@@ -746,6 +762,7 @@ viewerWrap.addEventListener('click', (e) => {
   if (!n) return;
   if (state.tool === 'text' || state.tool === 'note') {
     const pt = eventToPdfPoint(e, n);
+    if (!pt) return;
     showPopup(e.clientX, e.clientY, (text) => {
       addEdit({ type: state.tool, page: n, x: pt.x, y: pt.y, text, size: 14 });
     });
@@ -797,6 +814,7 @@ window.addEventListener('resize', () => {
 
 applyTheme(localStorage.getItem('pdf-theme') || 'dark');
 setTool('select');
+updateStatus();
 document.title = 'PDF-läsare v' + APP_VERSION;
 const ver = $('#appVersion');
 if (ver) ver.textContent = 'v' + APP_VERSION;

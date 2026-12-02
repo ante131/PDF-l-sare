@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.0.5</title>
-<link rel="stylesheet" href="styles.css?v=1.0.5">
+<title>PDF-läsare v1.0.6</title>
+<link rel="stylesheet" href="styles.css?v=1.0.6">
 </head>
 <body>
 
@@ -47,6 +47,7 @@
   <button class="tool" data-tool="line" title="Dra för att rita linje">Linje</button>
   <button class="tool" data-tool="eraser" title="Klicka på en markering för att ta bort den">Radera</button>
   <input type="color" id="colorPicker" value="#ffd60a" title="Färg">
+  <span id="status" style="color:var(--muted);font-size:12px;margin-left:4px;"></span>
 
   <span class="sep"></span>
 
@@ -83,8 +84,8 @@
 
 <input type="file" id="fileInput" accept="application/pdf" hidden>
 
-<script src="vendor/pdf.js?v=1.0.5"></script>
-<script src="vendor/pdf-lib.min.js?v=1.0.5"></script>
-<script src="app.js?v=1.0.5"></script>
+<script src="vendor/pdf.js?v=1.0.6"></script>
+<script src="vendor/pdf-lib.min.js?v=1.0.6"></script>
+<script src="app.js?v=1.0.6"></script>
 </body>
 </html>
