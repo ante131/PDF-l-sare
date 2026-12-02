@@ -1,3 +1,5 @@
+const APP_VERSION = '1.0.0';
+
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
 
@@ -745,3 +747,6 @@ window.addEventListener('resize', () => { if (state.fitMode) rerender(); });
 
 applyTheme(localStorage.getItem('pdf-theme') || 'dark');
 setTool('select');
+document.title = 'PDF-läsare v' + APP_VERSION;
+const ver = $('#appVersion');
+if (ver) ver.textContent = 'v' + APP_VERSION;

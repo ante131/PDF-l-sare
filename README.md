@@ -12,6 +12,9 @@ python3 -m http.server
 
 Biblioteken (`pdf.js` och `pdf-lib`) ligger lokalt i `vendor/`, så appen fungerar även utan internetanslutning. Appen använder klassiska script (UMD) just för att dubbelklick ska fungera — ES-moduler blockeras av webbläsaren på `file://`.
 
+## Versionering / cache
+Appen är versionerad (`1.0.0`). Alla tillgångar i `index.html` laddas med `?v=1.0.0` så webbläsaren inte råkar cacha gamla filer. **Vid varje ändring:** bumpa `APP_VERSION` i `app.js`, `<title>` i `index.html` och `?v=`-parametrarna i `index.html` till nästa version (t.ex. `1.1.0`).
+
 ## Funktioner
 
 ### Läsa
