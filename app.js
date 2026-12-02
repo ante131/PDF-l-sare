@@ -1,7 +1,7 @@
-import * as pdfjsLib from './vendor/pdf.mjs';
-import { PDFDocument, StandardFonts, rgb } from './vendor/pdf-lib.esm.min.js';
+const pdfjsLib = window.pdfjsLib;
+const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];

@@ -4,15 +4,13 @@ En egen, lokal PDF-läsare och -redigerare som körs direkt i webbläsaren. Inge
 
 ## Kom igång
 
-Öppna `index.html` i en modern webbläsare (t.ex. dubbelklicka på filen, eller kör en lokal webbserver):
+Dubbelklicka på `index.html` — klart. Appen fungerar direkt från fil (`file://`), ingen webbserver behövs. Vill du ändå köra en lokal server går det också:
 
 ```bash
-npx serve .
-# eller
 python3 -m http.server
 ```
 
-Biblioteken (`pdf.js` och `pdf-lib`) ligger lokalt i `vendor/`, så appen fungerar även utan internetanslutning. En webbserver behövs eftersom appen använder ES-moduler.
+Biblioteken (`pdf.js` och `pdf-lib`) ligger lokalt i `vendor/`, så appen fungerar även utan internetanslutning. Appen använder klassiska script (UMD) just för att dubbelklick ska fungera — ES-moduler blockeras av webbläsaren på `file://`.
 
 ## Funktioner
 
@@ -38,15 +36,15 @@ Biblioteken (`pdf.js` och `pdf-lib`) ligger lokalt i `vendor/`, så appen funger
 
 ## Teknik
 
-- [PDF.js](https://mozilla.github.io/pdf.js/) (v4.2.67) – rendering, textlager, sökning (`vendor/pdf.mjs`, `vendor/pdf.worker.mjs`)
-- [pdf-lib](https://pdf-lib.js.org/) (v1.17.1) – skapa och exportera redigerade PDF:er (`vendor/pdf-lib.esm.min.js`)
+- [PDF.js](https://mozilla.github.io/pdf.js/) (v3.11.174, UMD) – rendering, textlager, sökning (`vendor/pdf.js`, `vendor/pdf.worker.js`)
+- [pdf-lib](https://pdf-lib.js.org/) (v1.17.1, UMD) – skapa och exportera redigerade PDF:er (`vendor/pdf-lib.min.js`)
 - Ingen build-step, ingen backend — ren HTML/CSS/JS
 
 ## Filstruktur
 
 ```
-index.html   – sidstruktur och verktygsfält
+index.html   – sidstruktur och verktygsfält (laddar klassiska script)
 styles.css   – tema (mörkt/ljust) och layout
 app.js       – all applikationslogik (läsning, sökning, redigering, export)
-vendor/      – pdf.js och pdf-lib (lokala kopior)
+vendor/      – pdf.js och pdf-lib (lokala UMD-kopior + fonter/cmaps)
 ```
