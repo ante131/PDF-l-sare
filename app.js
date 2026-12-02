@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77,6 +77,33 @@ function setTool(tool) {
 function updateStatus() {
   const el = $('#status');
   if (el) el.textContent = 'Verktyg: ' + state.tool + ' | Ändringar: ' + state.edits.length;
+  renderEditList();
+}
+
+const EDIT_NAMES = { highlight: 'Highlight', underline: 'Understryk', edittext: 'Ändra text', text: 'Text', note: 'Anteckning', rect: 'Rektangel', line: 'Linje' };
+
+function renderEditList() {
+  const list = $('#editList');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!state.edits.length) {
+    list.innerHTML = '<div style="color:var(--muted)">Inga ändringar än.</div>';
+    return;
+  }
+  for (const e of state.edits) {
+    const row = document.createElement('div');
+    row.className = 'editItem';
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = (EDIT_NAMES[e.type] || e.type) + ' – sida ' + e.page;
+    lbl.addEventListener('click', () => scrollToPage(e.page));
+    const del = document.createElement('button');
+    del.textContent = '✕';
+    del.title = 'Ta bort ändringen';
+    del.addEventListener('click', () => removeEdit(e.id));
+    row.append(lbl, del);
+    list.appendChild(row);
+  }
 }
 
 /* ---------- Filöppning ---------- */
@@ -116,12 +143,78 @@ async function loadDocument(bytes, name) {
   }
   buildPages();
   buildThumbnails();
+  buildBookmarks();
   rerender();
   scrollToPage(1, 'auto');
   } catch (err) {
     console.error(err);
     showError('Kunde inte öppna "' + name + '": ' + (err && err.message ? err.message : err));
   }
+}
+
+async function buildBookmarks() {
+  const box = $('#bookmarks');
+  if (!box || !state.doc) return;
+  box.innerHTML = '';
+  try {
+    const outline = await state.doc.getOutline();
+    if (!outline || !outline.length) return;
+    const h = document.createElement('h3');
+    h.textContent = 'Bokmärken';
+    box.appendChild(h);
+    for (const item of outline) {
+      const d = document.createElement('div');
+      d.className = 'bm';
+      d.textContent = item.title;
+      d.title = item.title;
+      d.addEventListener('click', async () => {
+        try {
+          const idx = await state.doc.getPageIndex(item.dest);
+          scrollToPage(idx + 1);
+        } catch (err) { console.warn('Bokmärke:', err); }
+      });
+      box.appendChild(d);
+    }
+  } catch (err) {
+    console.warn('Bokmärken:', err);
+  }
+}
+
+async function deleteCurrentPage() {
+  if (!state.doc || state.pageCount <= 1) return;
+  if (!window.confirm('Ta bort sida ' + state.pageNum + ' av ' + state.pageCount + '?')) return;
+  const doc = await PDFDocument.load(state.rawBytes);
+  doc.removePage(state.pageNum - 1);
+  const bytes = await doc.save();
+  const keep = state.pageNum;
+  state.edits = state.edits
+    .filter((e) => e.page !== keep)
+    .map((e) => (e.page > keep ? { ...e, page: e.page - 1 } : e));
+  await loadDocument(bytes, state.fileName);
+  scrollToPage(Math.min(keep, state.pageCount));
+}
+
+async function duplicateCurrentPage() {
+  if (!state.doc) return;
+  const doc = await PDFDocument.load(state.rawBytes);
+  const [copied] = await doc.copyPages(doc, [state.pageNum - 1]);
+  doc.insertPage(state.pageNum, copied);
+  const bytes = await doc.save();
+  const at = state.pageNum;
+  const copiedEdits = state.edits.filter((e) => e.page === at).map((e) => ({ ...e, id: 0, page: at + 1 }));
+  state.edits = state.edits.map((e) => (e.page > at ? { ...e, page: e.page + 1 } : e)).concat(copiedEdits);
+  await loadDocument(bytes, state.fileName);
+  scrollToPage(at + 1);
+}
+
+async function downloadOriginal() {
+  if (!state.rawBytes) return;
+  const blob = new Blob([state.rawBytes], { type: 'application/pdf' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = state.fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 async function createSamplePdf() {
@@ -550,9 +643,10 @@ function updateOverlay(n, viewport) {
       t.textContent = e.text;
       g.appendChild(t);
     } else if (e.type === 'edittext') {
+      const pad = 1.5;
       for (const q of e.quads) {
-        const [x1, y1] = toVp(q.x, q.y + q.h);
-        const [x2, y2] = toVp(q.x + q.w, q.y);
+        const [x1, y1] = toVp(q.x - pad, q.y + q.h + pad);
+        const [x2, y2] = toVp(q.x + q.w + pad, q.y - pad);
         const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         r.setAttribute('x', Math.min(x1, x2));
         r.setAttribute('y', Math.min(y1, y2));
@@ -579,7 +673,8 @@ function updateOverlay(n, viewport) {
       r.setAttribute('y', Math.min(y1, y2));
       r.setAttribute('width', Math.abs(x2 - x1));
       r.setAttribute('height', Math.abs(y2 - y1));
-      r.setAttribute('fill', 'none');
+      r.setAttribute('fill', e.filled ? e.color : 'none');
+      if (e.filled) r.setAttribute('opacity', 0.35);
       r.setAttribute('stroke', e.color);
       r.setAttribute('stroke-width', 2);
       g.appendChild(r);
@@ -680,11 +775,13 @@ async function exportPdf() {
       page.drawRectangle({ x: e.x, y: e.y, width: 16, height: 16, color: rgb(1, 0.84, 0.04) });
       page.drawText(e.text, { x: e.x + 22, y: e.y + 4, size: 10, font, color: rgb(0.2, 0.2, 0.2) });
     } else if (e.type === 'edittext') {
-      for (const q of e.quads) page.drawRectangle({ x: q.x, y: q.y, width: q.w, height: q.h, color: rgb(1, 1, 1) });
+      const pad = 1.5;
+      for (const q of e.quads) page.drawRectangle({ x: q.x - pad, y: q.y - pad, width: q.w + 2 * pad, height: q.h + 2 * pad, color: rgb(1, 1, 1) });
       const q0 = e.quads[0];
       page.drawText(e.text, { x: q0.x, y: q0.y + q0.h * 0.2, size: e.size, font, color: col });
     } else if (e.type === 'rect') {
-      page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, borderColor: col, borderWidth: 2 });
+      if (e.filled) page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, color: col, opacity: 0.35, borderColor: col, borderWidth: 2 });
+      else page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, borderColor: col, borderWidth: 2 });
     } else if (e.type === 'line') {
       page.drawLine({ start: { x: e.x1, y: e.y1 }, end: { x: e.x2, y: e.y2 }, thickness: 2, color: col });
     }
@@ -730,6 +827,10 @@ $('#colorPicker').addEventListener('input', (e) => { state.color = e.target.valu
 
 $('#btnUndo').addEventListener('click', () => { if (state.edits.length) removeEdit(state.edits[state.edits.length - 1].id); });
 $('#btnClear').addEventListener('click', () => { state.edits = []; updateStatus(); rerender(); });
+$('#btnEdits').addEventListener('click', () => { const p = $('#editPanel'); p.hidden = !p.hidden; renderEditList(); });
+$('#btnDelPage').addEventListener('click', deleteCurrentPage);
+$('#btnDupPage').addEventListener('click', duplicateCurrentPage);
+$('#btnOrig').addEventListener('click', downloadOriginal);
 $('#btnExport').addEventListener('click', exportPdf);
 
 const searchBar = $('#searchBar');
@@ -777,7 +878,7 @@ document.addEventListener('mouseup', (e) => {
     console.log('[pdf-lasare] mouseup efter drag, cur:', !!cur);
     if (!cur) return;
     if (state.tool === 'rect') {
-      addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y) });
+      addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked });
     } else if (state.tool === 'line') {
       addEdit({ type: 'line', page: n, x1: pt.x, y1: pt.y, x2: cur.x, y2: cur.y });
     }

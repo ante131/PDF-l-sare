@@ -3,22 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.1.0</title>
-<link rel="stylesheet" href="styles.css?v=1.1.0">
+<title>PDF-läsare v1.2.0</title>
+<link rel="stylesheet" href="styles.css?v=1.2.0">
 </head>
 <body>
 
 <header id="toolbar">
   <button id="btnOpen" title="Öppna PDF (Ctrl+O)">Öppna</button>
   <span id="fileName" title="">Ingen fil öppnad</span>
-
-  <span class="sep"></span>
-
-  <button id="btnSearch" title="Sök (Ctrl+F)">Sök</button>
-  <button id="btnPrevPage" title="Föregående sida">◀</button>
-  <input id="pageInput" type="number" min="1" value="1" title="Sidnummer">
-  <span id="pageCount">/ 0</span>
-  <button id="btnNextPage" title="Nästa sida">▶</button>
 
   <span class="sep"></span>
 
@@ -38,6 +30,18 @@
 
   <span class="sep"></span>
 
+  <button id="btnSearch" title="Sök (Ctrl+F)">Sök</button>
+  <button id="btnPrevPage" title="Föregående sida">◀</button>
+  <input id="pageInput" type="number" min="1" value="1" title="Sidnummer">
+  <span id="pageCount">/ 0</span>
+  <button id="btnNextPage" title="Nästa sida">▶</button>
+
+  <span class="sep"></span>
+
+  <label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel: fylld eller bara kontur">
+    <input type="checkbox" id="fillRect"> Fylld
+  </label>
+
   <button class="tool active" data-tool="select" title="Markera text">Markera</button>
   <button class="tool" data-tool="highlight" title="Markera över vald text">Highlight</button>
   <button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button>
@@ -54,6 +58,10 @@
 
   <button id="btnUndo" title="Ångra senaste ändringen (Ctrl+Z)">Ångra</button>
   <button id="btnClear" title="Ta bort alla ändringar">Rensa alla</button>
+  <button id="btnEdits" title="Visa lista över alla ändringar">Ändringar</button>
+  <button id="btnDelPage" title="Ta bort aktuell sida">Ta bort sida</button>
+  <button id="btnDupPage" title="Duplicera aktuell sida">Duplicera sida</button>
+  <button id="btnOrig" title="Ladda ner originalfilen utan ändringar">Original</button>
   <button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button>
   <button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button>
 </header>
@@ -66,8 +74,14 @@
   <button id="btnSearchClose" title="Stäng sökning">✕</button>
 </div>
 
+<div id="editPanel" hidden>
+  <strong>Ändringar</strong>
+  <div id="editList"></div>
+</div>
+
 <div id="main">
   <aside id="sidebar">
+    <div id="bookmarks"></div>
     <div id="thumbnails"></div>
   </aside>
   <div id="viewerWrap">
@@ -86,8 +100,8 @@
 
 <input type="file" id="fileInput" accept="application/pdf" hidden>
 
-<script src="vendor/pdf.js?v=1.1.0"></script>
-<script src="vendor/pdf-lib.min.js?v=1.1.0"></script>
-<script src="app.js?v=1.1.0"></script>
+<script src="vendor/pdf.js?v=1.2.0"></script>
+<script src="vendor/pdf-lib.min.js?v=1.2.0"></script>
+<script src="app.js?v=1.2.0"></script>
 </body>
 </html>

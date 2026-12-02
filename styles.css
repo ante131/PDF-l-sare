@@ -103,6 +103,42 @@ body {
 }
 #searchCount { color: var(--muted); min-width: 70px; }
 
+#editPanel {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 6px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  z-index: 10;
+}
+#editPanel[hidden] { display: none; }
+#editList .editItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+#editList .editItem:hover { background: var(--hover); }
+#editList .editItem .lbl { flex: 1; cursor: pointer; }
+#editList .editItem button {
+  background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px;
+}
+#bookmarks { margin-bottom: 10px; }
+#bookmarks .bm {
+  padding: 3px 6px;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#bookmarks .bm:hover { background: var(--hover); }
+#bookmarks h3 { font-size: 11px; color: var(--muted); margin: 4px 6px; text-transform: uppercase; }
+
 #main { display: flex; flex: 1; min-height: 0; }
 
 #sidebar {
