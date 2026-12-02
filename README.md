@@ -4,11 +4,15 @@ En egen, lokal PDF-läsare och -redigerare som körs direkt i webbläsaren. Inge
 
 ## Kom igång
 
-Dubbelklicka på `index.html` — klart. Appen fungerar direkt från fil (`file://`), ingen webbserver behövs. Vill du ändå köra en lokal server går det också:
+**En enda fil:** ladda ner [`pdf-lasare.html`](pdf-lasare.html) (se "Download"-knappen på filens GitHub-sida) och dubbelklicka på den — klart. Alla bibliotek är inbakade i filen.
+
+**Eller hela repo:t:** dubbelklicka på `index.html` — fungerar direkt från fil (`file://`), ingen webbserver behövs. Vill du ändå köra en lokal server går det också:
 
 ```bash
 python3 -m http.server
 ```
+
+Single-filen `pdf-lasare.html` är genererad — kör `node tools/build-single.mjs` efter ändringar för att bygga om den.
 
 Biblioteken (`pdf.js` och `pdf-lib`) ligger lokalt i `vendor/`, så appen fungerar även utan internetanslutning. Appen använder klassiska script (UMD) just för att dubbelklick ska fungera — ES-moduler blockeras av webbläsaren på `file://`.
 
