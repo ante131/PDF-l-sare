@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.3';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
@@ -94,6 +94,7 @@ async function loadDocument(bytes, name) {
   state.fitMode = 'width';
   $('#fileName').textContent = name;
   $('#fileName').title = name;
+  $('#dropOverlay').hidden = true;
   $('#pageCount').textContent = '/ ' + state.pageCount;
   $('#welcome').style.display = 'none';
   $('#zoomSelect').value = 'width';
@@ -141,8 +142,8 @@ function stateDocPage(n) { return docPages.get(n); }
 function computeScale(n) {
   const base = state.baseViewports[n];
   const wrap = $('#viewerWrap');
-  if (state.fitMode === 'width') return (wrap.clientWidth - 48) / base.width;
-  if (state.fitMode === 'page') return Math.min((wrap.clientWidth - 48) / base.width, (wrap.clientHeight - 48) / base.height);
+  if (state.fitMode === 'width') return Math.min((wrap.clientWidth - 48) / base.width, 1);
+  if (state.fitMode === 'page') return Math.min(Math.min((wrap.clientWidth - 48) / base.width, (wrap.clientHeight - 48) / base.height), 1);
   return state.scale;
 }
 
@@ -168,31 +169,53 @@ function buildPages() {
   }
 }
 
+const thumbObserver = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) {
+      renderThumb(+e.target.dataset.page);
+      thumbObserver.unobserve(e.target);
+    }
+  }
+}, { root: $('#sidebar'), rootMargin: '300px' });
+
 async function buildThumbnails() {
   const box = $('#thumbnails');
   box.innerHTML = '';
   for (let n = 1; n <= state.pageCount; n++) {
+    const t = document.createElement('div');
+    t.className = 'thumb';
+    t.dataset.page = n;
+    const label = document.createElement('span');
+    label.textContent = 'Sida ' + n;
+    t.appendChild(label);
+    t.addEventListener('click', () => scrollToPage(n));
+    box.appendChild(t);
+    thumbObserver.observe(t);
+  }
+}
+
+async function renderThumb(n) {
+  const t = $('#thumbnails').querySelector(`.thumb[data-page="${n}"]`);
+  if (!t || t.dataset.done) return;
+  t.dataset.done = '1';
+  try {
     const page = await state.doc.getPage(n);
     const vp = page.getViewport({ scale: 0.22, rotation: page.rotate });
     const canvas = document.createElement('canvas');
     canvas.width = vp.width;
     canvas.height = vp.height;
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-    const t = document.createElement('div');
-    t.className = 'thumb';
-    t.dataset.page = n;
-    t.appendChild(canvas);
-    const label = document.createElement('span');
-    label.textContent = 'Sida ' + n;
-    t.appendChild(label);
-    t.addEventListener('click', () => scrollToPage(n));
-    box.appendChild(t);
+    t.prepend(canvas);
+  } catch (err) {
+    console.error('Miniatyr', n, err);
   }
 }
 
 const observer = new IntersectionObserver((entries) => {
   for (const e of entries) {
     const n = +e.target.dataset.page;
+    const p = state.pages.get(n);
+    if (p) p.visible = e.isIntersecting;
     if (e.isIntersecting) renderPage(n);
     else cancelPage(n);
   }
@@ -266,7 +289,7 @@ function rerender() {
   for (const [n, p] of state.pages) {
     p.key = null;
     cancelPage(n);
-    renderPage(n);
+    if (p.visible) renderPage(n);
   }
 }
 
@@ -633,6 +656,7 @@ $('#fileInput').addEventListener('change', (e) => { openFile(e.target.files[0]);
 
 window.addEventListener('dragover', (e) => { e.preventDefault(); $('#dropOverlay').hidden = false; });
 window.addEventListener('dragleave', (e) => { if (e.relatedTarget === null) $('#dropOverlay').hidden = true; });
+window.addEventListener('dragend', () => { $('#dropOverlay').hidden = true; });
 window.addEventListener('drop', (e) => {
   e.preventDefault();
   $('#dropOverlay').hidden = true;
@@ -760,10 +784,15 @@ window.addEventListener('keydown', (e) => {
     zoomBy(1 / 1.2);
   } else if (e.key === 'Escape') {
     searchBar.hidden = true;
+    $('#dropOverlay').hidden = true;
   }
 });
 
-window.addEventListener('resize', () => { if (state.fitMode) rerender(); });
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (state.fitMode) rerender(); }, 150);
+});
 
 applyTheme(localStorage.getItem('pdf-theme') || 'dark');
 setTool('select');
