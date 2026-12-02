@@ -1,0 +1,244 @@
+:root[data-theme="dark"] {
+  --bg: #1b1b1d;
+  --panel: #252528;
+  --panel2: #2e2e32;
+  --text: #e8e8ea;
+  --muted: #9a9aa2;
+  --accent: #4f9cf9;
+  --border: #3a3a40;
+  --hover: #34343a;
+  --pageShadow: rgba(0, 0, 0, 0.6);
+}
+:root[data-theme="light"] {
+  --bg: #f2f2f4;
+  --panel: #ffffff;
+  --panel2: #f6f6f8;
+  --text: #1d1d1f;
+  --muted: #6b6b72;
+  --accent: #0b62c4;
+  --border: #d4d4d8;
+  --hover: #ececef;
+  --pageShadow: rgba(0, 0, 0, 0.25);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+}
+
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+#toolbar button, #toolbar select, #searchBar button {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+#toolbar button:hover, #searchBar button:hover { background: var(--hover); }
+#toolbar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+#fileName {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+#pageInput {
+  width: 56px;
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: inherit;
+  text-align: center;
+}
+#pageCount { color: var(--muted); }
+#colorPicker {
+  width: 34px; height: 30px;
+  padding: 2px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#searchBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+#searchInput {
+  flex: 1;
+  max-width: 420px;
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font: inherit;
+}
+#searchCount { color: var(--muted); min-width: 70px; }
+
+#main { display: flex; flex: 1; min-height: 0; }
+
+#sidebar {
+  width: 170px;
+  min-width: 170px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 8px;
+}
+#thumbnails { display: flex; flex-direction: column; gap: 10px; }
+.thumb {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  background: #fff;
+  text-align: center;
+  padding: 2px;
+}
+.thumb.current { border-color: var(--accent); }
+.thumb canvas { max-width: 100%; height: auto; display: block; }
+.thumb span { font-size: 11px; color: #555; }
+
+#viewerWrap {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  min-width: 0;
+}
+#viewer { padding: 16px 0 40px; }
+
+.page {
+  position: relative;
+  margin: 0 auto 16px;
+  background: #fff;
+  box-shadow: 0 2px 10px var(--pageShadow);
+  width: max-content;
+}
+.page canvas { display: block; }
+
+.textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; }
+.textLayer span {
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  color: transparent;
+  transform-origin: 0 0;
+}
+.textLayer ::selection { background: rgba(80, 140, 255, 0.4); }
+.textLayer mark.searchHit { background: rgba(255, 200, 0, 0.55); color: transparent; border-radius: 2px; }
+.textLayer mark.searchHit.current { background: rgba(255, 120, 0, 0.8); }
+
+.editLayer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.editLayer .edit { pointer-events: none; }
+body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
+
+#dropOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  background: rgba(60, 120, 240, 0.25);
+  border: 3px dashed var(--accent);
+  z-index: 20;
+  pointer-events: none;
+}
+
+#welcome {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 20px;
+}
+#welcome h1 { margin: 0; }
+#welcome p { color: var(--muted); max-width: 460px; margin: 0; }
+#welcome .hint { font-size: 12px; }
+.welcomeBtns { display: flex; gap: 10px; }
+.welcomeBtns button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.welcomeBtns button:last-child { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+
+.popup {
+  position: fixed;
+  z-index: 30;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.popup textarea {
+  width: 240px;
+  min-height: 60px;
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  padding: 6px;
+  resize: both;
+}
+.popup .row { display: flex; gap: 6px; justify-content: flex-end; }
+.popup button {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.popup button.ok { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+@media print {
+  #toolbar, #searchBar, #sidebar, #dropOverlay, #welcome { display: none !important; }
+  body { overflow: visible; }
+  #main { display: block; }
+  #viewerWrap { overflow: visible; }
+  .page { box-shadow: none; margin: 0 auto; page-break-after: always; }
+  .editLayer, .textLayer { display: none; }
+}

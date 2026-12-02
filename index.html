@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF-läsare</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header id="toolbar">
+  <button id="btnOpen" title="Öppna PDF (Ctrl+O)">Öppna</button>
+  <span id="fileName" title="">Ingen fil öppnad</span>
+
+  <span class="sep"></span>
+
+  <button id="btnSearch" title="Sök (Ctrl+F)">Sök</button>
+  <button id="btnPrevPage" title="Föregående sida">◀</button>
+  <input id="pageInput" type="number" min="1" value="1" title="Sidnummer">
+  <span id="pageCount">/ 0</span>
+  <button id="btnNextPage" title="Nästa sida">▶</button>
+
+  <span class="sep"></span>
+
+  <button id="btnZoomOut" title="Zooma ut (-)">−</button>
+  <select id="zoomSelect" title="Zoom">
+    <option value="0.5">50%</option>
+    <option value="0.75">75%</option>
+    <option value="1" selected>100%</option>
+    <option value="1.25">125%</option>
+    <option value="1.5">150%</option>
+    <option value="2">200%</option>
+    <option value="width">Anpassa bredd</option>
+    <option value="page">Anpassa sida</option>
+  </select>
+  <button id="btnZoomIn" title="Zooma in (+)">+</button>
+  <button id="btnRotate" title="Rotera 90°">Rotera</button>
+
+  <span class="sep"></span>
+
+  <button class="tool active" data-tool="select" title="Markera text">Markera</button>
+  <button class="tool" data-tool="highlight" title="Markera över vald text">Highlight</button>
+  <button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button>
+  <button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button>
+  <button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button>
+  <button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button>
+  <button class="tool" data-tool="line" title="Dra för att rita linje">Linje</button>
+  <button class="tool" data-tool="eraser" title="Klicka på en markering för att ta bort den">Radera</button>
+  <input type="color" id="colorPicker" value="#ffd60a" title="Färg">
+
+  <span class="sep"></span>
+
+  <button id="btnUndo" title="Ångra senaste ändringen (Ctrl+Z)">Ångra</button>
+  <button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button>
+  <button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button>
+</header>
+
+<div id="searchBar" hidden>
+  <input id="searchInput" type="search" placeholder="Sök i dokumentet… (Enter = nästa, Shift+Enter = föregående)">
+  <span id="searchCount"></span>
+  <button id="btnSearchPrev" title="Föregående träff">▲</button>
+  <button id="btnSearchNext" title="Nästa träff">▼</button>
+  <button id="btnSearchClose" title="Stäng sökning">✕</button>
+</div>
+
+<div id="main">
+  <aside id="sidebar">
+    <div id="thumbnails"></div>
+  </aside>
+  <div id="viewerWrap">
+    <div id="viewer"></div>
+    <div id="dropOverlay" hidden>Släpp PDF-filen här</div>
+    <div id="welcome">
+      <h1>PDF-läsare</h1>
+      <p>Öppna en PDF för att läsa, söka, markera och redigera.</p>
+      <div class="welcomeBtns">
+        <button id="btnWelcomeOpen">Öppna PDF-fil</button>
+        <button id="btnSample">Skapa exempel-PDF</button>
+      </div>
+      <p class="hint">Tips: dra och släpp en PDF var som helst i fönstret. Allt sker lokalt i webbläsaren — ingen fil skickas någonstans.</p>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="application/pdf" hidden>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

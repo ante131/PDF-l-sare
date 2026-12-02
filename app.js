@@ -1,0 +1,747 @@
+import * as pdfjsLib from './vendor/pdf.mjs';
+import { PDFDocument, StandardFonts, rgb } from './vendor/pdf-lib.esm.min.js';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.mjs';
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+const state = {
+  doc: null,
+  fileName: '',
+  rawBytes: null,
+  pageCount: 0,
+  baseViewports: [],
+  pages: new Map(),
+  renderKey: 0,
+  pageNum: 1,
+  scale: 1,
+  fitMode: null,
+  rotation: 0,
+  tool: 'select',
+  color: '#ffd60a',
+  edits: [],
+  editSeq: 0,
+  search: { query: '', perPage: new Map(), flat: [], index: -1 },
+  dragStart: null,
+};
+
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex) || /^#?([0-9a-f]{3})$/i.exec(hex);
+  if (!m) return { r: 255, g: 214, b: 10 };
+  let h = m[1];
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+}
+const toRgb = (hex) => {
+  const c = hexToRgb(hex);
+  return rgb(c.r / 255, c.g / 255, c.b / 255);
+};
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $('#btnTheme').textContent = theme === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('pdf-theme', theme);
+}
+
+function setTool(tool) {
+  state.tool = tool;
+  $$('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+  document.body.classList.toggle('toolEraser', tool === 'eraser');
+}
+
+/* ---------- Filöppning ---------- */
+
+async function openFile(file) {
+  if (!file || file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return;
+  const buf = await file.arrayBuffer();
+  await loadDocument(buf, file.name);
+}
+
+async function loadDocument(bytes, name) {
+  state.rawBytes = bytes instanceof ArrayBuffer ? bytes : bytes.slice().buffer;
+  state.doc = await pdfjsLib.getDocument({
+    data: state.rawBytes.slice(0),
+    standardFontDataUrl: './vendor/standard_fonts/',
+    cMapUrl: './vendor/cmaps/',
+    cMapPacked: true,
+  }).promise;
+  state.pageCount = state.doc.numPages;
+  state.fileName = name;
+  state.edits = [];
+  state.editSeq = 0;
+  state.search = { query: '', perPage: new Map(), flat: [], index: -1 };
+  state.pageNum = 1;
+  state.rotation = 0;
+  state.fitMode = 'width';
+  $('#fileName').textContent = name;
+  $('#fileName').title = name;
+  $('#pageCount').textContent = '/ ' + state.pageCount;
+  $('#welcome').style.display = 'none';
+  $('#zoomSelect').value = 'width';
+  state.baseViewports = [];
+  for (let n = 1; n <= state.pageCount; n++) {
+    const page = await state.doc.getPage(n);
+    state.baseViewports[n] = page.getViewport({ scale: 1, rotation: page.rotate });
+  }
+  buildPages();
+  buildThumbnails();
+  rerender();
+  scrollToPage(1, 'auto');
+}
+
+async function createSamplePdf() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const paragraphs = [
+    ['Välkommen till PDF-läsaren!', 'Detta är ett exempel på en PDF som skapats direkt i webbläsaren.'],
+    ['Så använder du läsaren', 'Zooma med + och −, eller välj "Anpassa bredd". Sök med Ctrl+F. Markera text och välj verktyget Highlight för att färglägga den.'],
+    ['Redigera och exportera', 'Lägg till text, anteckningar, rektanglar och linjer. Klicka på "Exportera PDF" för att spara en ny fil med dina ändringar. Allt sker lokalt på din dator.'],
+  ];
+  for (let p = 0; p < 3; p++) {
+    const page = doc.addPage([595, 842]);
+    page.drawText(paragraphs[p][0], { x: 50, y: 780, size: 22, font: bold });
+    paragraphs[p][1].match(/.{1,70}(\s|$)/g).forEach((line, i) => {
+      page.drawText(line.trim(), { x: 50, y: 745 - i * 18, size: 12, font });
+    });
+    page.drawText(`Sida ${p + 1} av 3 — åäö ÅÄÖ`, { x: 50, y: 60, size: 11, font });
+  }
+  const bytes = await doc.save();
+  await loadDocument(bytes, 'exempel.pdf');
+}
+
+/* ---------- Siduppbyggnad och rendering ---------- */
+
+const docPages = new Map();
+function stateDocPage(n) { return docPages.get(n); }
+
+function computeScale(n) {
+  const base = state.baseViewports[n];
+  const wrap = $('#viewerWrap');
+  if (state.fitMode === 'width') return (wrap.clientWidth - 48) / base.width;
+  if (state.fitMode === 'page') return Math.min((wrap.clientWidth - 48) / base.width, (wrap.clientHeight - 48) / base.height);
+  return state.scale;
+}
+
+function buildPages() {
+  docPages.clear();
+  state.pages.clear();
+  $('#viewer').innerHTML = '';
+  for (let n = 1; n <= state.pageCount; n++) {
+    const shell = document.createElement('div');
+    shell.className = 'page';
+    shell.dataset.page = n;
+    shell.innerHTML = '<canvas></canvas><div class="textLayer"></div><svg class="editLayer"></svg>';
+    $('#viewer').appendChild(shell);
+    state.pages.set(n, {
+      shell,
+      canvas: shell.querySelector('canvas'),
+      textDiv: shell.querySelector('.textLayer'),
+      svg: shell.querySelector('.editLayer'),
+      key: null,
+      task: null,
+    });
+    observer.observe(shell);
+  }
+}
+
+async function buildThumbnails() {
+  const box = $('#thumbnails');
+  box.innerHTML = '';
+  for (let n = 1; n <= state.pageCount; n++) {
+    const page = await state.doc.getPage(n);
+    const vp = page.getViewport({ scale: 0.22, rotation: page.rotate });
+    const canvas = document.createElement('canvas');
+    canvas.width = vp.width;
+    canvas.height = vp.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    const t = document.createElement('div');
+    t.className = 'thumb';
+    t.dataset.page = n;
+    t.appendChild(canvas);
+    const label = document.createElement('span');
+    label.textContent = 'Sida ' + n;
+    t.appendChild(label);
+    t.addEventListener('click', () => scrollToPage(n));
+    box.appendChild(t);
+  }
+}
+
+const observer = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    const n = +e.target.dataset.page;
+    if (e.isIntersecting) renderPage(n);
+    else cancelPage(n);
+  }
+  updateCurrentPage();
+}, { root: $('#viewerWrap'), rootMargin: '250px' });
+
+function cancelPage(n) {
+  const p = state.pages.get(n);
+  if (p && p.task) { p.task.cancel(); p.task = null; }
+}
+
+async function renderPage(n) {
+  const p = state.pages.get(n);
+  if (!p || !state.doc) return;
+  const key = state.renderKey + ':' + n;
+  if (p.key === key) return;
+  p.key = key;
+  cancelPage(n);
+
+  const page = await state.doc.getPage(n);
+  docPages.set(n, page);
+  const base = state.baseViewports[n];
+  const scale = computeScale(n);
+  const viewport = page.getViewport({ scale, rotation: (base.rotation + state.rotation) % 360 });
+
+  p.shell.style.width = viewport.width + 'px';
+  p.shell.style.height = viewport.height + 'px';
+
+  const dpr = window.devicePixelRatio || 1;
+  p.canvas.width = Math.floor(viewport.width * dpr);
+  p.canvas.height = Math.floor(viewport.height * dpr);
+  p.canvas.style.width = viewport.width + 'px';
+  p.canvas.style.height = viewport.height + 'px';
+  p.svg.setAttribute('viewBox', `0 0 ${viewport.width} ${viewport.height}`);
+  p.svg.style.width = viewport.width + 'px';
+  p.svg.style.height = viewport.height + 'px';
+  p.textDiv.style.width = viewport.width + 'px';
+  p.textDiv.style.height = viewport.height + 'px';
+
+  const ctx = p.canvas.getContext('2d');
+  try {
+    p.task = page.render({
+      canvasContext: ctx,
+      viewport,
+      transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
+    });
+    await p.task.promise;
+  } catch (err) {
+    if (err?.name !== 'RenderingCancelledException') console.error(err);
+    return;
+  }
+  p.task = null;
+
+  p.textDiv.innerHTML = '';
+  try {
+    await pdfjsLib.renderTextLayer({
+      textContentSource: page.streamTextContent(),
+      container: p.textDiv,
+      viewport,
+    });
+  } catch (err) {
+    console.error('Textlager:', err);
+  }
+
+  applySearchHighlights(n);
+  updateOverlay(n, viewport);
+}
+
+function rerender() {
+  state.renderKey++;
+  for (const [n, p] of state.pages) {
+    p.key = null;
+    cancelPage(n);
+    renderPage(n);
+  }
+}
+
+function updateCurrentPage() {
+  const wrap = $('#viewerWrap');
+  const mid = wrap.scrollTop + wrap.clientHeight / 2;
+  let best = 1;
+  for (const [n, p] of state.pages) {
+    const top = p.shell.offsetTop;
+    if (top <= mid) best = n;
+  }
+  if (best !== state.pageNum) {
+    state.pageNum = best;
+    $('#pageInput').value = best;
+    $$('.thumb').forEach((t) => t.classList.toggle('current', +t.dataset.page === best));
+  }
+}
+
+function scrollToPage(n, behavior = 'smooth') {
+  n = Math.min(Math.max(1, n), state.pageCount);
+  state.pageNum = n;
+  $('#pageInput').value = n;
+  $$('.thumb').forEach((t) => t.classList.toggle('current', +t.dataset.page === n));
+  const p = state.pages.get(n);
+  if (p) p.shell.scrollIntoView({ behavior, block: 'start' });
+}
+
+/* ---------- Zoom / rotation ---------- */
+
+function setZoom(value) {
+  if (value === 'width' || value === 'page') {
+    state.fitMode = value;
+  } else {
+    state.fitMode = null;
+    state.scale = parseFloat(value);
+  }
+  $('#zoomSelect').value = value;
+  rerender();
+}
+
+function zoomBy(factor) {
+  state.fitMode = null;
+  state.scale = Math.min(5, Math.max(0.25, state.scale * factor));
+  $('#zoomSelect').value = String(Math.round(state.scale * 100) / 100);
+  rerender();
+}
+
+/* ---------- Sökning ---------- */
+
+async function runSearch(query) {
+  const s = state.search;
+  s.query = query.trim();
+  s.perPage.clear();
+  s.flat = [];
+  s.index = -1;
+  if (s.query && state.doc) {
+    const q = s.query.toLowerCase();
+    for (let n = 1; n <= state.pageCount; n++) {
+      const page = await state.doc.getPage(n);
+      const tc = await page.getTextContent();
+      let text = '';
+      let lowered = '';
+      const items = [];
+      for (const it of tc.items) {
+        if (!it.str) continue;
+        const start = text.length;
+        text += it.str + '\n';
+        lowered += it.str.toLowerCase() + '\n';
+        items.push({ start, end: start + it.str.length });
+      }
+      const matches = [];
+      let i = lowered.indexOf(q);
+      while (i !== -1) {
+        matches.push({ start: i, end: i + q.length });
+        i = lowered.indexOf(q, i + 1);
+      }
+      if (matches.length) {
+        s.perPage.set(n, { items, matches });
+        for (const m of matches) s.flat.push({ page: n, start: m.start, end: m.end });
+      }
+    }
+  }
+  rerender();
+  updateSearchUI();
+  if (s.flat.length) gotoMatch(0);
+}
+
+function applySearchHighlights(n) {
+  const p = state.pages.get(n);
+  if (!p || !p.textDiv) return;
+  const s = state.search;
+  const data = s.perPage.get(n);
+  const spans = p.textDiv.querySelectorAll('span');
+  if (!data) return;
+  let flatIdx = s.flat.findIndex((m) => m.page === n);
+  const localMatches = data.matches;
+  spans.forEach((span, i) => {
+    const item = data.items[i];
+    if (!item) return;
+    for (let k = 0; k < localMatches.length; k++) {
+      const m = localMatches[k];
+      if (m.end <= item.start || m.start >= item.end) continue;
+      const node = span.firstChild;
+      if (!node || node.nodeType !== 3) continue;
+      const ls = Math.max(0, m.start - item.start);
+      const le = Math.min(node.textContent.length, m.end - item.start);
+      if (le <= ls) continue;
+      const range = document.createRange();
+      range.setStart(node, ls);
+      range.setEnd(node, le);
+      const mark = document.createElement('mark');
+      mark.className = 'searchHit';
+      if (flatIdx !== -1 && s.index === flatIdx + k) {
+        mark.classList.add('current');
+        state.currentMark = mark;
+      }
+      mark.appendChild(range.extractContents());
+      span.appendChild(mark);
+    }
+  });
+}
+
+function updateSearchUI() {
+  const s = state.search;
+  $('#searchCount').textContent = s.flat.length ? `${s.index + 1} / ${s.flat.length}` : '';
+}
+
+function gotoMatch(delta) {
+  const s = state.search;
+  if (!s.flat.length) return;
+  s.index = (s.index + delta + s.flat.length) % s.flat.length;
+  const m = s.flat[s.index];
+  rerender();
+  updateSearchUI();
+  scrollToPage(m.page, 'auto');
+  let tries = 0;
+  const poll = () => {
+    const mark = state.pages.get(m.page)?.shell.querySelector('mark.current');
+    if (mark) mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else if (++tries < 20) setTimeout(poll, 100);
+  };
+  setTimeout(poll, 100);
+}
+
+/* ---------- Redigering ---------- */
+
+function pageFromEvent(e) {
+  const shell = e.target.closest('.page');
+  if (!shell) return null;
+  return +shell.dataset.page;
+}
+
+function eventToPdfPoint(e, n) {
+  const p = state.pages.get(n);
+  const rect = p.shell.getBoundingClientRect();
+  const base = state.baseViewports[n];
+  const scale = computeScale(n);
+  const viewport = stateDocPage(n).getViewport({ scale, rotation: (base.rotation + state.rotation) % 360 });
+  return viewport.convertToPdfPoint(e.clientX - rect.left, e.clientY - rect.top);
+}
+
+function addEdit(edit) {
+  edit.id = ++state.editSeq;
+  edit.color = state.color;
+  state.edits.push(edit);
+  const p = state.pages.get(edit.page);
+  if (p) {
+    const base = state.baseViewports[edit.page];
+    const viewport = stateDocPage(edit.page).getViewport({ scale: computeScale(edit.page), rotation: (base.rotation + state.rotation) % 360 });
+    updateOverlay(edit.page, viewport);
+  }
+}
+
+function removeEdit(id) {
+  const i = state.edits.findIndex((e) => e.id === id);
+  if (i !== -1) {
+    const page = state.edits[i].page;
+    state.edits.splice(i, 1);
+    const p = state.pages.get(page);
+    if (p) {
+      const base = state.baseViewports[page];
+      const viewport = stateDocPage(page).getViewport({ scale: computeScale(page), rotation: (base.rotation + state.rotation) % 360 });
+      updateOverlay(page, viewport);
+    }
+  }
+}
+
+function updateOverlay(n, viewport) {
+  const p = state.pages.get(n);
+  if (!p) return;
+  const svg = p.svg;
+  svg.innerHTML = '';
+  const toVp = (x, y) => viewport.convertToViewportPoint(x, y);
+  for (const e of state.edits.filter((ed) => ed.page === n)) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'edit');
+    g.dataset.id = e.id;
+    if (e.type === 'highlight' || e.type === 'underline') {
+      for (const q of e.quads) {
+        const [x1, y1] = toVp(q.x, q.y + q.h);
+        const [x2, y2] = toVp(q.x + q.w, q.y);
+        const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        const h = e.type === 'underline' ? Math.max(2, (y2 - y1) * 0.12) : y2 - y1;
+        r.setAttribute('x', Math.min(x1, x2));
+        r.setAttribute('y', e.type === 'underline' ? Math.max(y1, y2) - h : Math.min(y1, y2));
+        r.setAttribute('width', Math.abs(x2 - x1));
+        r.setAttribute('height', h);
+        r.setAttribute('fill', e.color);
+        r.setAttribute('opacity', e.type === 'highlight' ? 0.35 : 0.9);
+        g.appendChild(r);
+      }
+    } else if (e.type === 'text') {
+      const [x, y] = toVp(e.x, e.y);
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', x);
+      t.setAttribute('y', y);
+      t.setAttribute('font-size', e.size * viewport.scale);
+      t.setAttribute('fill', e.color);
+      t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
+      t.textContent = e.text;
+      g.appendChild(t);
+    } else if (e.type === 'note') {
+      const [x, y] = toVp(e.x, e.y);
+      const s = 16;
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', x);
+      r.setAttribute('y', y - s);
+      r.setAttribute('width', s);
+      r.setAttribute('height', s);
+      r.setAttribute('fill', '#ffd60a');
+      r.setAttribute('stroke', '#c9a400');
+      g.appendChild(r);
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', x + s + 5);
+      t.setAttribute('y', y - 3);
+      t.setAttribute('font-size', 12 * viewport.scale);
+      t.setAttribute('fill', e.color === '#ffd60a' ? '#c9a400' : e.color);
+      t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
+      t.textContent = e.text;
+      g.appendChild(t);
+    } else if (e.type === 'rect') {
+      const [x1, y1] = toVp(e.x, e.y + e.h);
+      const [x2, y2] = toVp(e.x + e.w, e.y);
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', Math.min(x1, x2));
+      r.setAttribute('y', Math.min(y1, y2));
+      r.setAttribute('width', Math.abs(x2 - x1));
+      r.setAttribute('height', Math.abs(y2 - y1));
+      r.setAttribute('fill', 'none');
+      r.setAttribute('stroke', e.color);
+      r.setAttribute('stroke-width', 2);
+      g.appendChild(r);
+    } else if (e.type === 'line') {
+      const [x1, y1] = toVp(e.x1, e.y1);
+      const [x2, y2] = toVp(e.x2, e.y2);
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', x1);
+      l.setAttribute('y1', y1);
+      l.setAttribute('x2', x2);
+      l.setAttribute('y2', y2);
+      l.setAttribute('stroke', e.color);
+      l.setAttribute('stroke-width', 2);
+      g.appendChild(l);
+    }
+    if (state.tool === 'eraser') {
+      g.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        removeEdit(e.id);
+      });
+    }
+    svg.appendChild(g);
+  }
+}
+
+function selectionToQuads(n) {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+  const p = state.pages.get(n);
+  if (!p) return null;
+  const shellRect = p.shell.getBoundingClientRect();
+  const base = state.baseViewports[n];
+  const viewport = stateDocPage(n).getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
+  const range = sel.getRangeAt(0);
+  const rects = [...range.getClientRects()].filter((r) =>
+    r.left < shellRect.right && r.right > shellRect.left && r.top < shellRect.bottom && r.bottom > shellRect.top
+  );
+  if (!rects.length) return null;
+  const quads = rects.map((r) => {
+    const a = viewport.convertToPdfPoint(r.left - shellRect.left, r.top - shellRect.top);
+    const b = viewport.convertToPdfPoint(r.right - shellRect.left, r.bottom - shellRect.top);
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+  });
+  return quads;
+}
+
+function showPopup(x, y, onOk) {
+  document.querySelectorAll('.popup').forEach((el) => el.remove());
+  const pop = document.createElement('div');
+  pop.className = 'popup';
+  pop.style.left = Math.min(x, window.innerWidth - 280) + 'px';
+  pop.style.top = Math.min(y, window.innerHeight - 160) + 'px';
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Skriv text…';
+  const row = document.createElement('div');
+  row.className = 'row';
+  const ok = document.createElement('button');
+  ok.className = 'ok';
+  ok.textContent = 'OK';
+  const cancel = document.createElement('button');
+  cancel.textContent = 'Avbryt';
+  row.append(ok, cancel);
+  pop.append(ta, row);
+  document.body.appendChild(pop);
+  ta.focus();
+  const close = () => pop.remove();
+  ok.addEventListener('click', () => { const v = ta.value.trim(); close(); if (v) onOk(v); });
+  cancel.addEventListener('click', close);
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { ok.click(); }
+    if (e.key === 'Escape') close();
+    e.stopPropagation();
+  });
+}
+
+/* ---------- Export ---------- */
+
+async function exportPdf() {
+  if (!state.rawBytes) return;
+  const doc = await PDFDocument.load(state.rawBytes);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (const e of state.edits) {
+    const page = doc.getPage(e.page - 1);
+    const col = toRgb(e.color);
+    if (e.type === 'highlight') {
+      for (const q of e.quads) page.drawRectangle({ x: q.x, y: q.y, width: q.w, height: q.h, color: col, opacity: 0.35 });
+    } else if (e.type === 'underline') {
+      for (const q of e.quads) page.drawRectangle({ x: q.x, y: q.y, width: q.w, height: Math.max(1, q.h * 0.1), color: col, opacity: 0.9 });
+    } else if (e.type === 'text') {
+      page.drawText(e.text, { x: e.x, y: e.y, size: e.size, font, color: col });
+    } else if (e.type === 'note') {
+      page.drawRectangle({ x: e.x, y: e.y, width: 16, height: 16, color: rgb(1, 0.84, 0.04) });
+      page.drawText(e.text, { x: e.x + 22, y: e.y + 4, size: 10, font, color: rgb(0.2, 0.2, 0.2) });
+    } else if (e.type === 'rect') {
+      page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, borderColor: col, borderWidth: 2 });
+    } else if (e.type === 'line') {
+      page.drawLine({ start: { x: e.x1, y: e.y1 }, end: { x: e.x2, y: e.y2 }, thickness: 2, color: col });
+    }
+  }
+  const bytes = await doc.save();
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = state.fileName.replace(/\.pdf$/i, '') + '-redigerad.pdf';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- Händelser ---------- */
+
+$('#btnOpen').addEventListener('click', () => $('#fileInput').click());
+$('#btnWelcomeOpen').addEventListener('click', () => $('#fileInput').click());
+$('#btnSample').addEventListener('click', createSamplePdf);
+$('#fileInput').addEventListener('change', (e) => { openFile(e.target.files[0]); e.target.value = ''; });
+
+window.addEventListener('dragover', (e) => { e.preventDefault(); $('#dropOverlay').hidden = false; });
+window.addEventListener('dragleave', (e) => { if (e.relatedTarget === null) $('#dropOverlay').hidden = true; });
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  $('#dropOverlay').hidden = true;
+  openFile(e.dataTransfer.files[0]);
+});
+
+$('#btnPrevPage').addEventListener('click', () => scrollToPage(state.pageNum - 1));
+$('#btnNextPage').addEventListener('click', () => scrollToPage(state.pageNum + 1));
+$('#pageInput').addEventListener('change', (e) => scrollToPage(+e.target.value || 1));
+$('#viewerWrap').addEventListener('scroll', updateCurrentPage);
+
+$('#btnZoomIn').addEventListener('click', () => zoomBy(1.2));
+$('#btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.2));
+$('#zoomSelect').addEventListener('change', (e) => setZoom(e.target.value));
+$('#btnRotate').addEventListener('click', () => { state.rotation = (state.rotation + 90) % 360; rerender(); });
+$('#btnTheme').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+});
+
+$$('.tool').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$('#colorPicker').addEventListener('input', (e) => { state.color = e.target.value; });
+
+$('#btnUndo').addEventListener('click', () => { if (state.edits.length) removeEdit(state.edits[state.edits.length - 1].id); });
+$('#btnExport').addEventListener('click', exportPdf);
+
+const searchBar = $('#searchBar');
+$('#btnSearch').addEventListener('click', () => {
+  searchBar.hidden = !searchBar.hidden;
+  if (!searchBar.hidden) $('#searchInput').focus();
+});
+$('#btnSearchClose').addEventListener('click', () => { searchBar.hidden = true; runSearch(''); });
+let searchTimer = null;
+$('#searchInput').addEventListener('input', (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => runSearch(e.target.value), 300);
+});
+$('#searchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); gotoMatch(e.shiftKey ? -1 : 1); }
+  e.stopPropagation();
+});
+$('#btnSearchNext').addEventListener('click', () => gotoMatch(1));
+$('#btnSearchPrev').addEventListener('click', () => gotoMatch(-1));
+
+const viewerWrap = $('#viewerWrap');
+
+viewerWrap.addEventListener('mousedown', (e) => {
+  const n = pageFromEvent(e);
+  if (!n || e.button !== 0) return;
+  if (state.tool === 'rect' || state.tool === 'line') {
+    state.dragStart = { n, pt: eventToPdfPoint(e, n) };
+    e.preventDefault();
+  }
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!state.dragStart) return;
+  state.dragStart.cur = eventToPdfPoint(e, state.dragStart.n);
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (state.dragStart) {
+    const { n, pt, cur } = state.dragStart;
+    state.dragStart = null;
+    if (!cur) return;
+    if (state.tool === 'rect') {
+      addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y) });
+    } else if (state.tool === 'line') {
+      addEdit({ type: 'line', page: n, x1: pt.x, y1: pt.y, x2: cur.x, y2: cur.y });
+    }
+    return;
+  }
+  if (e.target.closest('.page') && (state.tool === 'highlight' || state.tool === 'underline')) {
+    const n = pageFromEvent(e);
+    const quads = selectionToQuads(n);
+    if (quads) {
+      addEdit({ type: state.tool, page: n, quads });
+      window.getSelection().removeAllRanges();
+    }
+  }
+});
+
+viewerWrap.addEventListener('click', (e) => {
+  const n = pageFromEvent(e);
+  if (!n) return;
+  if (state.tool === 'text' || state.tool === 'note') {
+    const pt = eventToPdfPoint(e, n);
+    showPopup(e.clientX, e.clientY, (text) => {
+      addEdit({ type: state.tool, page: n, x: pt.x, y: pt.y, text, size: 14 });
+    });
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+    e.preventDefault();
+    searchBar.hidden = false;
+    $('#searchInput').focus();
+    $('#searchInput').select();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+    e.preventDefault();
+    $('#fileInput').click();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    exportPdf();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (state.edits.length) removeEdit(state.edits[state.edits.length - 1].id);
+  } else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    scrollToPage(state.pageNum + 1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    scrollToPage(state.pageNum - 1);
+  } else if (e.key === 'Home') {
+    e.preventDefault();
+    scrollToPage(1);
+  } else if (e.key === 'End') {
+    e.preventDefault();
+    scrollToPage(state.pageCount);
+  } else if (e.key === '+' || e.key === '=') {
+    zoomBy(1.2);
+  } else if (e.key === '-') {
+    zoomBy(1 / 1.2);
+  } else if (e.key === 'Escape') {
+    searchBar.hidden = true;
+  }
+});
+
+window.addEventListener('resize', () => { if (state.fitMode) rerender(); });
+
+applyTheme(localStorage.getItem('pdf-theme') || 'dark');
+setTool('select');
