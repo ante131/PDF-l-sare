@@ -35,7 +35,8 @@ Appen är versionerad (`1.0.0`). Alla tillgångar i `index.html` laddas med `?v=
 - **Ändra text** – markera befintlig text och skriv ersättningstext (gamla texten täcks över, både i vyn och i exporterad PDF)
 - **Text** – klicka på sidan och skriv egen text
 - **Anteckning** – lämna en kommentar på sidan
-- **Rektangel** / **Linje** – dra för att rita former
+- **Rektangel** / **Linje** – dra för att rita (kryssa i "Fylld" bredvid för ifylld rektangel)
+- **Form** – dropdown med cirkel, ellips, pil, triangel, stjärna, bock ✓ och kryss ✗
 - Färgväljare för alla markeringar
 - **Radera** – klicka på en ändring för att ta bort den; **Ångra** (Ctrl+Z) eller **Rensa alla**
 - **Exportera PDF** (Ctrl+S) – laddar ner `filnamn-redigerad.pdf` med alla ändringar inbakade (markeringar, text, anteckningar, former **och sidrotation**)

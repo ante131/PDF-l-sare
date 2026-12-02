@@ -38,10 +38,6 @@
 
   <span class="sep"></span>
 
-  <label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel: fylld eller bara kontur">
-    <input type="checkbox" id="fillRect"> Fylld
-  </label>
-
   <button class="tool active" data-tool="select" title="Markera text">Markera</button>
   <button class="tool" data-tool="highlight" title="Markera över vald text">Highlight</button>
   <button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button>
@@ -49,7 +45,20 @@
   <button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button>
   <button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button>
   <button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button>
+  <label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel/form: fylld eller bara kontur">
+    <input type="checkbox" id="fillRect"> Fylld
+  </label>
   <button class="tool" data-tool="line" title="Dra för att rita linje">Linje</button>
+  <button class="tool" data-tool="shape" title="Dra för att rita vald form">Form</button>
+  <select id="shapeSelect" title="Välj form">
+    <option value="circle">Cirkel</option>
+    <option value="ellipse">Ellips</option>
+    <option value="arrow">Pil →</option>
+    <option value="triangle">Triangel</option>
+    <option value="star">Stjärna</option>
+    <option value="check">Bock ✓</option>
+    <option value="cross">Kryss ✗</option>
+  </select>
   <button class="tool" data-tool="eraser" title="Klicka på en markering för att ta bort den">Radera</button>
   <input type="color" id="colorPicker" value="#ffd60a" title="Färg">
   <span id="status" style="color:var(--muted);font-size:12px;margin-left:4px;"></span>
@@ -104,10 +113,10 @@
 <input type="file" id="fileInput" accept="application/pdf" hidden>
 <input type="file" id="docxInput" accept=".docx" hidden>
 
-<script src="vendor/pdf.js?v=1.3.1"></script>
-<script src="vendor/pdf-lib.min.js?v=1.3.1"></script>
-<script src="vendor/jszip.min.js?v=1.3.1"></script>
-<script src="app.js?v=1.3.1"></script>
+<script src="vendor/pdf.js?v=1.3.2"></script>
+<script src="vendor/pdf-lib.min.js?v=1.3.2"></script>
+<script src="vendor/jszip.min.js?v=1.3.2"></script>
+<script src="app.js?v=1.3.2"></script>
 
 </body>
 </html>

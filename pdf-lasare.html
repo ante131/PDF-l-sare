@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.3.1 (enkel fil)</title>
+<title>PDF-läsare v1.3.2 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -335,10 +335,6 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
 
   <span class="sep"></span>
 
-  <label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel: fylld eller bara kontur">
-    <input type="checkbox" id="fillRect"> Fylld
-  </label>
-
   <button class="tool active" data-tool="select" title="Markera text">Markera</button>
   <button class="tool" data-tool="highlight" title="Markera över vald text">Highlight</button>
   <button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button>
@@ -346,7 +342,20 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   <button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button>
   <button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button>
   <button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button>
+  <label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel/form: fylld eller bara kontur">
+    <input type="checkbox" id="fillRect"> Fylld
+  </label>
   <button class="tool" data-tool="line" title="Dra för att rita linje">Linje</button>
+  <button class="tool" data-tool="shape" title="Dra för att rita vald form">Form</button>
+  <select id="shapeSelect" title="Välj form">
+    <option value="circle">Cirkel</option>
+    <option value="ellipse">Ellips</option>
+    <option value="arrow">Pil →</option>
+    <option value="triangle">Triangel</option>
+    <option value="star">Stjärna</option>
+    <option value="check">Bock ✓</option>
+    <option value="cross">Kryss ✗</option>
+  </select>
   <button class="tool" data-tool="eraser" title="Klicka på en markering för att ta bort den">Radera</button>
   <input type="color" id="colorPicker" value="#ffd60a" title="Färg">
   <span id="status" style="color:var(--muted);font-size:12px;margin-left:4px;"></span>
@@ -76939,7 +76948,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -76977,6 +76986,7 @@ const state = {
   fitMode: null,
   rotation: 0,
   tool: 'select',
+  shape: 'circle',
   color: '#ffd60a',
   edits: [],
   editSeq: 0,
@@ -77021,7 +77031,33 @@ function updateStatus() {
   renderEditList();
 }
 
-const EDIT_NAMES = { highlight: 'Highlight', underline: 'Understryk', edittext: 'Ändra text', text: 'Text', note: 'Anteckning', rect: 'Rektangel', line: 'Linje' };
+const EDIT_NAMES = { highlight: 'Highlight', underline: 'Understryk', edittext: 'Ändra text', text: 'Text', note: 'Anteckning', rect: 'Rektangel', line: 'Linje', shape: 'Form' };
+
+function shapeGeom(shape, x, y, w, h) {
+  const cx = x + w / 2, cy = y + h / 2;
+  if (shape === 'circle') return { ellipse: { cx, cy, rx: Math.min(w, h) / 2, ry: Math.min(w, h) / 2 } };
+  if (shape === 'ellipse') return { ellipse: { cx, cy, rx: w / 2, ry: h / 2 } };
+  if (shape === 'arrow') return { segs: [[x, cy, x + w, cy], [x + w, cy, x + w * 0.75, cy + h * 0.2], [x + w, cy, x + w * 0.75, cy - h * 0.2]], closed: false };
+  if (shape === 'triangle') return { segs: [[x, y, x + w, y], [x + w, y, cx, y + h], [cx, y + h, x, y]], closed: true };
+  if (shape === 'check') return { segs: [[x + w * 0.1, y + h * 0.45, x + w * 0.4, y + h * 0.15], [x + w * 0.4, y + h * 0.15, x + w * 0.9, y + h * 0.85]], closed: false };
+  if (shape === 'cross') return { segs: [[x, y, x + w, y + h], [x + w, y, x, y + h]], closed: false };
+  if (shape === 'star') {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? Math.min(w, h) / 2 : Math.min(w, h) / 4.5;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+    const segs = [];
+    for (let i = 0; i < 10; i++) { const a = pts[i]; const b = pts[(i + 1) % 10]; segs.push([a[0], a[1], b[0], b[1]]); }
+    return { segs, closed: true };
+  }
+  return { segs: [[x, y, x + w, y + h]], closed: false };
+}
+
+function segsToPath(segs, closed) {
+  return segs.map((s, i) => (i === 0 ? 'M' : 'L') + s[0].toFixed(2) + ' ' + s[1].toFixed(2) + ' ' + s[2].toFixed(2) + ' ' + s[3].toFixed(2)).join(' ') + (closed ? ' Z' : '');
+}
 
 function renderEditList() {
   const list = $('#editList');
@@ -77036,7 +77072,7 @@ function renderEditList() {
     row.className = 'editItem';
     const lbl = document.createElement('span');
     lbl.className = 'lbl';
-    lbl.textContent = (EDIT_NAMES[e.type] || e.type) + ' – sida ' + e.page;
+    lbl.textContent = (e.type === 'shape' ? 'Form: ' + e.shape : EDIT_NAMES[e.type] || e.type) + ' – sida ' + e.page;
     lbl.addEventListener('click', () => scrollToPage(e.page));
     const del = document.createElement('button');
     del.textContent = '✕';
@@ -77710,6 +77746,34 @@ function updateOverlay(n, viewport) {
       l.setAttribute('stroke', e.color);
       l.setAttribute('stroke-width', 2);
       g.appendChild(l);
+    } else if (e.type === 'shape') {
+      const geom = shapeGeom(e.shape, e.x, e.y, e.w, e.h);
+      if (geom.ellipse) {
+        const [cx, cy] = toVp(geom.ellipse.cx, geom.ellipse.cy);
+        const el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        el.setAttribute('cx', cx);
+        el.setAttribute('cy', cy);
+        el.setAttribute('rx', geom.ellipse.rx * viewport.scale);
+        el.setAttribute('ry', geom.ellipse.ry * viewport.scale);
+        el.setAttribute('fill', e.filled ? e.color : 'none');
+        if (e.filled) el.setAttribute('opacity', 0.35);
+        el.setAttribute('stroke', e.color);
+        el.setAttribute('stroke-width', 2);
+        g.appendChild(el);
+      } else {
+        const d = geom.segs.map((s, i) => {
+          const [ax, ay] = toVp(s[0], s[1]);
+          const [bx, by] = toVp(s[2], s[3]);
+          return (i === 0 ? 'M' : 'L') + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' L' + bx.toFixed(1) + ' ' + by.toFixed(1);
+        }).join(' ') + (geom.closed ? ' Z' : '');
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('fill', e.filled && geom.closed ? e.color : 'none');
+        if (e.filled && geom.closed) p.setAttribute('opacity', 0.35);
+        p.setAttribute('stroke', e.color);
+        p.setAttribute('stroke-width', 2);
+        g.appendChild(p);
+      }
     }
     g.addEventListener('click', (ev) => {
       if (state.tool !== 'eraser') return;
@@ -77805,6 +77869,13 @@ async function exportPdf() {
       else page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, borderColor: col, borderWidth: 2 });
     } else if (e.type === 'line') {
       page.drawLine({ start: { x: e.x1, y: e.y1 }, end: { x: e.x2, y: e.y2 }, thickness: 2, color: col });
+    } else if (e.type === 'shape') {
+      const geom = shapeGeom(e.shape, e.x, e.y, e.w, e.h);
+      if (geom.ellipse) {
+        page.drawEllipse({ x: geom.ellipse.cx, y: geom.ellipse.cy, xScale: geom.ellipse.rx, yScale: geom.ellipse.ry, borderColor: col, borderWidth: 2, color: e.filled ? col : undefined });
+      } else {
+        page.drawSvgPath(segsToPath(geom.segs, geom.closed), { x: 0, y: 0, borderColor: col, borderWidth: 2, color: e.filled && geom.closed ? col : undefined });
+      }
     }
   }
   const bytes = await doc.save();
@@ -77855,6 +77926,7 @@ $('#btnOrig').addEventListener('click', downloadOriginal);
 $('#btnToWord').addEventListener('click', exportDocx);
 $('#btnFromWord').addEventListener('click', () => $('#docxInput').click());
 $('#docxInput').addEventListener('change', (e) => { if (e.target.files[0]) openDocx(e.target.files[0]); e.target.value = ''; });
+$('#shapeSelect').addEventListener('change', (e) => { state.shape = e.target.value; setTool('shape'); });
 $('#btnExport').addEventListener('click', exportPdf);
 
 const searchBar = $('#searchBar');
@@ -77881,7 +77953,7 @@ document.addEventListener('mousedown', (e) => {
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
   console.log('[pdf-lasare] mousedown på sida', n, 'verktyg:', state.tool);
-  if (state.tool === 'rect' || state.tool === 'line') {
+  if (state.tool === 'rect' || state.tool === 'line' || state.tool === 'shape') {
     const pt = eventToPdfPoint(e, n);
     if (!pt) { console.warn('[pdf-lasare] ingen pdf-punkt för sida', n); return; }
     state.dragStart = { n, pt };
@@ -77901,8 +77973,8 @@ document.addEventListener('mouseup', (e) => {
     state.dragStart = null;
     console.log('[pdf-lasare] mouseup efter drag, cur:', !!cur);
     if (!cur) return;
-    if (state.tool === 'rect') {
-      addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked });
+    if (state.tool === 'rect' || state.tool === 'shape') {
+      addEdit({ type: state.tool, shape: state.shape, page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked });
     } else if (state.tool === 'line') {
       addEdit({ type: 'line', page: n, x1: pt.x, y1: pt.y, x2: cur.x, y2: cur.y });
     }
