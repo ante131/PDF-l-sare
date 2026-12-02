@@ -171,6 +171,8 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   font-size: 13px;
 }
 
+#dropOverlay[hidden], #searchBar[hidden] { display: none; }
+
 #dropOverlay {
   position: absolute;
   inset: 0;

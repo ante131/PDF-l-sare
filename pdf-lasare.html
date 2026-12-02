@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.0.3 (enkel fil)</title>
+<title>PDF-läsare v1.0.4 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -177,6 +177,8 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   z-index: 99;
   font-size: 13px;
 }
+
+#dropOverlay[hidden], #searchBar[hidden] { display: none; }
 
 #dropOverlay {
   position: absolute;
@@ -76865,7 +76867,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
