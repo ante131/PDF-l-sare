@@ -179,7 +179,7 @@ const observer = new IntersectionObserver((entries) => {
 
 function cancelPage(n) {
   const p = state.pages.get(n);
-  if (p && p.task) { p.task.cancel(); p.task = null; }
+  if (p && p.task) { p.task.cancel(); p.task = null; p.key = null; }
 }
 
 async function renderPage(n) {
