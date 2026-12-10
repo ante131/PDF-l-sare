@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -39,6 +39,7 @@ const state = {
   shape: 'circle',
   color: '#ffd60a',
   textDrag: null,
+  selEdit: null,
   edits: [],
   editSeq: 0,
   search: { query: '', perPage: new Map(), flat: [], index: -1 },
@@ -83,6 +84,26 @@ function updateStatus() {
 }
 
 const EDIT_NAMES = { highlight: 'Highlight', underline: 'Understryk', edittext: 'Ändra text', text: 'Text', note: 'Anteckning', rect: 'Rektangel', line: 'Linje', shape: 'Form' };
+
+function currentViewportFor(n) {
+  const page = stateDocPage(n);
+  if (!page) return null;
+  const base = state.baseViewports[n];
+  return page.getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
+}
+
+function selectedTextEdit() {
+  const ed = state.edits.find((x) => x.id === state.selEdit);
+  return ed && ed.type === 'text' ? ed : null;
+}
+
+function applyToSelectedEdit(prop, val) {
+  const ed = selectedTextEdit();
+  if (!ed) return;
+  ed[prop] = val;
+  const vp = currentViewportFor(ed.page);
+  if (vp) updateOverlay(ed.page, vp);
+}
 
 const FONT_CSS = { helvetica: 'Helvetica, Arial, sans-serif', times: 'Times New Roman, Times, serif', courier: 'Courier New, Courier, monospace' };
 const FONT_PDF = { helvetica: 'Helvetica', times: 'TimesRoman', courier: 'Courier' };
@@ -763,6 +784,9 @@ function updateOverlay(n, viewport) {
           if (state.tool !== 'select' || ev.target.dataset.handle) return;
           ev.stopPropagation();
           ev.preventDefault();
+          state.selEdit = e.id;
+          const fs = $('#fontSize'); if (fs) fs.value = String(Math.round(e.size));
+          const ff = $('#fontFamily'); if (ff) ff.value = e.font || 'helvetica';
           state.textDrag = { id: e.id, page: n, sx: ev.clientX, sy: ev.clientY, ox: e.x, oy: e.y, vp: viewport, resize: false };
         });
         const hs = 14;
@@ -1021,7 +1045,9 @@ $('#btnTheme').addEventListener('click', () => {
 });
 
 $$('.tool').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
-$('#colorPicker').addEventListener('input', (e) => { state.color = e.target.value; });
+$('#colorPicker').addEventListener('input', (e) => { state.color = e.target.value; applyToSelectedEdit('color', state.color); });
+$('#fontSize').addEventListener('change', (e) => applyToSelectedEdit('size', +e.target.value || 14));
+$('#fontFamily').addEventListener('change', (e) => applyToSelectedEdit('font', e.target.value));
 
 $('#btnUndo').addEventListener('click', () => { if (state.edits.length) removeEdit(state.edits[state.edits.length - 1].id); });
 $('#btnClear').addEventListener('click', () => { state.edits = []; updateStatus(); rerender(); });
@@ -1056,6 +1082,7 @@ $('#btnSearchPrev').addEventListener('click', () => gotoMatch(-1));
 const viewerWrap = $('#viewerWrap');
 
 document.addEventListener('mousedown', (e) => {
+  if (state.tool === 'select' && !(e.target.closest && e.target.closest('.edit'))) state.selEdit = null;
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
   console.log('[pdf-lasare] mousedown på sida', n, 'verktyg:', state.tool);
