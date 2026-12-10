@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.6';
+const APP_VERSION = '1.4.7';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -111,8 +111,30 @@ function applyToSelectedEdit(prop, val) {
   if (vp) updateOverlay(ed.page, vp);
 }
 
-const FONT_CSS = { helvetica: 'Helvetica, Arial, sans-serif', times: 'Times New Roman, Times, serif', courier: 'Courier New, Courier, monospace' };
-const FONT_PDF = { helvetica: 'Helvetica', times: 'TimesRoman', courier: 'Courier' };
+const FONT_CSS = {
+  helvetica: 'Helvetica, Arial, sans-serif',
+  helveticaBold: 'Helvetica, Arial, sans-serif',
+  times: 'Times New Roman, Times, serif',
+  timesBold: 'Times New Roman, Times, serif',
+  timesItalic: 'Times New Roman, Times, serif',
+  courier: 'Courier New, Courier, monospace',
+  courierBold: 'Courier New, Courier, monospace',
+};
+const FONT_STYLE = {
+  helveticaBold: { 'font-weight': 'bold' },
+  timesBold: { 'font-weight': 'bold' },
+  timesItalic: { 'font-style': 'italic' },
+  courierBold: { 'font-weight': 'bold' },
+};
+const FONT_PDF = {
+  helvetica: 'Helvetica',
+  helveticaBold: 'HelveticaBold',
+  times: 'TimesRoman',
+  timesBold: 'TimesRomanBold',
+  timesItalic: 'TimesRomanItalic',
+  courier: 'Courier',
+  courierBold: 'CourierBold',
+};
 
 function shapeGeom(shape, x, y, w, h) {
   const cx = x + w / 2, cy = y + h / 2;
@@ -759,6 +781,8 @@ function updateOverlay(n, viewport) {
       t.setAttribute('font-size', e.size * viewport.scale);
       t.setAttribute('fill', e.color);
       t.setAttribute('font-family', FONT_CSS[e.font] || FONT_CSS.helvetica);
+      const st = FONT_STYLE[e.font];
+      if (st) for (const [k, v] of Object.entries(st)) t.setAttribute(k, v);
       t.textContent = e.text;
       g.appendChild(t);
       if (state.tool === 'select') {
@@ -984,11 +1008,8 @@ function showPopup(x, y, onOk, initial) {
 async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
-  const fonts = {
-    helvetica: await doc.embedFont(StandardFonts.Helvetica),
-    times: await doc.embedFont(StandardFonts.TimesRoman),
-    courier: await doc.embedFont(StandardFonts.Courier),
-  };
+  const fonts = {};
+  for (const [k, name] of Object.entries(FONT_PDF)) fonts[k] = await doc.embedFont(StandardFonts[name]);
   const font = fonts.helvetica;
   if (state.rotation) {
     for (let i = 0; i < doc.getPageCount(); i++) {
