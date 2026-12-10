@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.5';
+const APP_VERSION = '1.4.6';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -795,6 +795,18 @@ function updateOverlay(n, viewport) {
           const ff = $('#fontFamily'); if (ff) ff.value = e.font || 'helvetica';
           state.textDrag = { id: e.id, page: n, sx: ev.clientX, sy: ev.clientY, ox: e.x, oy: e.y, vp: viewport, resize: false };
         });
+        g.addEventListener('dblclick', (ev) => {
+          if (state.tool !== 'select') return;
+          ev.stopPropagation();
+          ev.preventDefault();
+          state.selEdit = e.id;
+          const r = g.getBoundingClientRect();
+          showPopup(r.left + 10, r.top + 10, (v) => {
+            e.text = v;
+            const vp = currentViewportFor(n);
+            if (vp) updateOverlay(n, vp);
+          }, e.text);
+        });
         const hs = 14;
         const h = document.createElementNS(NS, 'rect');
         h.setAttribute('x', bx + bw - hs / 2);
@@ -937,7 +949,7 @@ function selectionToQuads(n) {
   return quads;
 }
 
-function showPopup(x, y, onOk) {
+function showPopup(x, y, onOk, initial) {
   document.querySelectorAll('.popup').forEach((el) => el.remove());
   const pop = document.createElement('div');
   pop.className = 'popup';
@@ -945,6 +957,7 @@ function showPopup(x, y, onOk) {
   pop.style.top = Math.min(y, window.innerHeight - 160) + 'px';
   const ta = document.createElement('textarea');
   ta.placeholder = 'Skriv text…';
+  if (initial) ta.value = initial;
   const row = document.createElement('div');
   row.className = 'row';
   const ok = document.createElement('button');
