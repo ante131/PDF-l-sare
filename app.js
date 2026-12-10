@@ -1,4 +1,4 @@
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.3.3';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -781,7 +781,6 @@ function updateOverlay(n, viewport) {
       r.setAttribute('width', Math.abs(x2 - x1));
       r.setAttribute('height', Math.abs(y2 - y1));
       r.setAttribute('fill', e.filled ? e.color : 'none');
-      if (e.filled) r.setAttribute('opacity', 0.35);
       r.setAttribute('stroke', e.color);
       r.setAttribute('stroke-width', 2);
       g.appendChild(r);
@@ -819,7 +818,6 @@ function updateOverlay(n, viewport) {
         const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         p.setAttribute('d', d);
         p.setAttribute('fill', e.filled && geom.closed ? e.color : 'none');
-        if (e.filled && geom.closed) p.setAttribute('opacity', 0.35);
         p.setAttribute('stroke', e.color);
         p.setAttribute('stroke-width', 2);
         g.appendChild(p);
@@ -915,7 +913,7 @@ async function exportPdf() {
       const q0 = e.quads[0];
       page.drawText(e.text, { x: q0.x, y: q0.y + q0.h * 0.2, size: e.size, font, color: col });
     } else if (e.type === 'rect') {
-      if (e.filled) page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, color: col, opacity: 0.35, borderColor: col, borderWidth: 2 });
+      if (e.filled) page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, color: col, borderColor: col, borderWidth: 2 });
       else page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, borderColor: col, borderWidth: 2 });
     } else if (e.type === 'line') {
       page.drawLine({ start: { x: e.x1, y: e.y1 }, end: { x: e.x2, y: e.y2 }, thickness: 2, color: col });
