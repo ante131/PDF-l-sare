@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.3';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -75,6 +75,12 @@ function setTool(tool) {
   document.body.classList.toggle('toolEraser', tool === 'eraser');
   console.log('[pdf-lasare] verktyg:', tool);
   updateStatus();
+  for (const [n, p] of state.pages) {
+    if (p.visible) {
+      const vp = currentViewportFor(n);
+      if (vp) updateOverlay(n, vp);
+    }
+  }
 }
 
 function updateStatus() {

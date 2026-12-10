@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.4.2 (enkel fil)</title>
+<title>PDF-läsare v1.4.3 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -76964,7 +76964,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.3';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77041,6 +77041,12 @@ function setTool(tool) {
   document.body.classList.toggle('toolEraser', tool === 'eraser');
   console.log('[pdf-lasare] verktyg:', tool);
   updateStatus();
+  for (const [n, p] of state.pages) {
+    if (p.visible) {
+      const vp = currentViewportFor(n);
+      if (vp) updateOverlay(n, vp);
+    }
+  }
 }
 
 function updateStatus() {
