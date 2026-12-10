@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.4.10 (enkel fil)</title>
+<title>PDF-läsare v1.4.11 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -76980,7 +76980,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.4.10';
+const APP_VERSION = '1.4.11';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77758,7 +77758,7 @@ function eventToPdfPoint(e, n) {
 
 function addEdit(edit) {
   edit.id = ++state.editSeq;
-  edit.color = state.color;
+  if (!edit.color) edit.color = state.color;
   state.edits.push(edit);
   console.log('[pdf-lasare] ändring tillagd:', edit.type, 'sida', edit.page, '| totalt:', state.edits.length);
   updateStatus();

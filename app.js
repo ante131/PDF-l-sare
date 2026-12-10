@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.10';
+const APP_VERSION = '1.4.11';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -776,7 +776,7 @@ function eventToPdfPoint(e, n) {
 
 function addEdit(edit) {
   edit.id = ++state.editSeq;
-  edit.color = state.color;
+  if (!edit.color) edit.color = state.color;
   state.edits.push(edit);
   console.log('[pdf-lasare] ändring tillagd:', edit.type, 'sida', edit.page, '| totalt:', state.edits.length);
   updateStatus();
