@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.4.4';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1110,7 +1110,7 @@ window.addEventListener('mousemove', (e) => {
       ed.size = Math.max(6, Math.min(200, d.osize + (e.clientY - d.sy) / scale));
     } else {
       ed.x = d.ox + (e.clientX - d.sx) / scale;
-      ed.y = d.oy + (e.clientY - d.sy) / scale;
+      ed.y = d.oy - (e.clientY - d.sy) / scale;
     }
     updateOverlay(d.page, d.vp);
     return;

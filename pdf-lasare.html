@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.4.3 (enkel fil)</title>
+<title>PDF-läsare v1.4.4 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -76964,7 +76964,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.4.4';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -78076,7 +78076,7 @@ window.addEventListener('mousemove', (e) => {
       ed.size = Math.max(6, Math.min(200, d.osize + (e.clientY - d.sy) / scale));
     } else {
       ed.x = d.ox + (e.clientX - d.sx) / scale;
-      ed.y = d.oy + (e.clientY - d.sy) / scale;
+      ed.y = d.oy - (e.clientY - d.sy) / scale;
     }
     updateOverlay(d.page, d.vp);
     return;
