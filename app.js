@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.8';
+const APP_VERSION = '1.4.9';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -98,9 +98,63 @@ function currentViewportFor(n) {
   return page.getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
 }
 
+function attachTextAffordances(g, e, n, viewport, x, y, fs) {
+  if (state.tool !== 'select') return;
+  const NS = 'http://www.w3.org/2000/svg';
+  g.style.pointerEvents = 'auto';
+  g.style.cursor = 'move';
+  const estW = Math.max(40, (e.text || '').length * (e.size || 14) * 0.55 * viewport.scale);
+  const bx = x - 6, by = y - fs * 1.05, bw = estW + 14, bh = fs * 1.35;
+  const hit = document.createElementNS(NS, 'rect');
+  hit.setAttribute('x', bx); hit.setAttribute('y', by);
+  hit.setAttribute('width', bw); hit.setAttribute('height', bh);
+  hit.setAttribute('fill', 'rgba(0,0,0,0)');
+  g.appendChild(hit);
+  const ol = document.createElementNS(NS, 'rect');
+  ol.setAttribute('x', bx); ol.setAttribute('y', by);
+  ol.setAttribute('width', bw); ol.setAttribute('height', bh);
+  ol.setAttribute('fill', 'none'); ol.setAttribute('stroke', e.color);
+  ol.setAttribute('stroke-width', 1); ol.setAttribute('stroke-dasharray', '5 3'); ol.setAttribute('opacity', 0.8);
+  g.appendChild(ol);
+  g.addEventListener('mousedown', (ev) => {
+    if (state.tool !== 'select' || ev.target.dataset.handle) return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    state.selEdit = e.id;
+    const fs2 = $('#fontSize'); if (fs2) fs2.value = String(Math.round(e.size));
+    const ff = $('#fontFamily'); if (ff) ff.value = e.font || 'helvetica';
+    state.textDrag = { id: e.id, page: n, sx: ev.clientX, sy: ev.clientY, ox: e.x, oy: e.y, vp: viewport, resize: false };
+  });
+  g.addEventListener('dblclick', (ev) => {
+    if (state.tool !== 'select') return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    state.selEdit = e.id;
+    const r = g.getBoundingClientRect();
+    showPopup(r.left + 10, r.top + 10, (v) => {
+      e.text = v;
+      const vp = currentViewportFor(n);
+      if (vp) updateOverlay(n, vp);
+    }, e.text);
+  });
+  const hs = 14;
+  const h = document.createElementNS(NS, 'rect');
+  h.setAttribute('x', bx + bw - hs / 2); h.setAttribute('y', by + bh - hs / 2);
+  h.setAttribute('width', hs); h.setAttribute('height', hs);
+  h.setAttribute('fill', e.color); h.setAttribute('stroke', '#ffffff'); h.setAttribute('stroke-width', 1.5);
+  h.dataset.handle = '1';
+  h.style.cursor = 'nwse-resize';
+  h.addEventListener('mousedown', (ev) => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    state.textDrag = { id: e.id, page: n, sy: ev.clientY, osize: e.size, vp: viewport, resize: true };
+  });
+  g.appendChild(h);
+}
+
 function selectedTextEdit() {
   const ed = state.edits.find((x) => x.id === state.selEdit);
-  return ed && ed.type === 'text' ? ed : null;
+  return ed && (ed.type === 'text' || ed.type === 'edittext') ? ed : null;
 }
 
 function applyToSelectedEdit(prop, val) {
@@ -785,70 +839,7 @@ function updateOverlay(n, viewport) {
       if (st) for (const [k, v] of Object.entries(st)) t.setAttribute(k, v);
       t.textContent = e.text;
       g.appendChild(t);
-      if (state.tool === 'select') {
-        g.style.pointerEvents = 'auto';
-        g.style.cursor = 'move';
-        const fs = e.size * viewport.scale;
-        const estW = Math.max(40, e.text.length * e.size * 0.55 * viewport.scale);
-        const bx = x - 6, by = y - fs * 1.05, bw = estW + 14, bh = fs * 1.35;
-        const NS = 'http://www.w3.org/2000/svg';
-        const hit = document.createElementNS(NS, 'rect');
-        hit.setAttribute('x', bx);
-        hit.setAttribute('y', by);
-        hit.setAttribute('width', bw);
-        hit.setAttribute('height', bh);
-        hit.setAttribute('fill', 'rgba(0,0,0,0)');
-        g.appendChild(hit);
-        const ol = document.createElementNS(NS, 'rect');
-        ol.setAttribute('x', bx);
-        ol.setAttribute('y', by);
-        ol.setAttribute('width', bw);
-        ol.setAttribute('height', bh);
-        ol.setAttribute('fill', 'none');
-        ol.setAttribute('stroke', e.color);
-        ol.setAttribute('stroke-width', 1);
-        ol.setAttribute('stroke-dasharray', '5 3');
-        ol.setAttribute('opacity', 0.8);
-        g.appendChild(ol);
-        g.addEventListener('mousedown', (ev) => {
-          if (state.tool !== 'select' || ev.target.dataset.handle) return;
-          ev.stopPropagation();
-          ev.preventDefault();
-          state.selEdit = e.id;
-          const fs = $('#fontSize'); if (fs) fs.value = String(Math.round(e.size));
-          const ff = $('#fontFamily'); if (ff) ff.value = e.font || 'helvetica';
-          state.textDrag = { id: e.id, page: n, sx: ev.clientX, sy: ev.clientY, ox: e.x, oy: e.y, vp: viewport, resize: false };
-        });
-        g.addEventListener('dblclick', (ev) => {
-          if (state.tool !== 'select') return;
-          ev.stopPropagation();
-          ev.preventDefault();
-          state.selEdit = e.id;
-          const r = g.getBoundingClientRect();
-          showPopup(r.left + 10, r.top + 10, (v) => {
-            e.text = v;
-            const vp = currentViewportFor(n);
-            if (vp) updateOverlay(n, vp);
-          }, e.text);
-        });
-        const hs = 14;
-        const h = document.createElementNS(NS, 'rect');
-        h.setAttribute('x', bx + bw - hs / 2);
-        h.setAttribute('y', by + bh - hs / 2);
-        h.setAttribute('width', hs);
-        h.setAttribute('height', hs);
-        h.setAttribute('fill', e.color);
-        h.setAttribute('stroke', '#ffffff');
-        h.setAttribute('stroke-width', 1.5);
-        h.dataset.handle = '1';
-        h.style.cursor = 'nwse-resize';
-        h.addEventListener('mousedown', (ev) => {
-          ev.stopPropagation();
-          ev.preventDefault();
-          state.textDrag = { id: e.id, page: n, sy: ev.clientY, osize: e.size, vp: viewport, resize: true };
-        });
-        g.appendChild(h);
-      }
+      attachTextAffordances(g, e, n, viewport, x, y, e.size * viewport.scale);
     } else if (e.type === 'note') {
       const [x, y] = toVp(e.x, e.y);
       const s = 16;
@@ -893,6 +884,7 @@ function updateOverlay(n, viewport) {
       if (st2) for (const [k, v] of Object.entries(st2)) t.setAttribute(k, v);
       t.textContent = e.text;
       g.appendChild(t);
+      attachTextAffordances(g, e, n, viewport, tx, ty, e.size * viewport.scale);
     } else if (e.type === 'rect') {
       const [x1, y1] = toVp(e.x, e.y + e.h);
       const [x2, y2] = toVp(e.x + e.w, e.y);
@@ -1144,6 +1136,9 @@ window.addEventListener('mousemove', (e) => {
     const scale = d.vp.scale || 1;
     if (d.resize) {
       ed.size = Math.max(6, Math.min(200, d.osize + (e.clientY - d.sy) / scale));
+    } else if (ed.type === 'edittext') {
+      const dx = (e.clientX - d.sx) / scale, dy = -(e.clientY - d.sy) / scale;
+      for (const q of ed.quads) { q.x += dx; q.y += dy; }
     } else {
       ed.x = d.ox + (e.clientX - d.sx) / scale;
       ed.y = d.oy - (e.clientY - d.sy) / scale;
@@ -1169,7 +1164,7 @@ document.addEventListener('mouseup', (e) => {
       const x = Math.min(pt.x, cur.x), y = Math.min(pt.y, cur.y), w = Math.abs(pt.x - cur.x), h = Math.abs(pt.y - cur.y);
       addEdit({ type: 'rect', page: n, x, y, w, h, filled: true, color: '#ffffff' });
       showPopup(e.clientX, e.clientY, (text) => {
-        addEdit({ type: 'text', page: n, x: x + 2, y: y + h * 0.25, text, size: Math.max(8, Math.round(h * 0.6)), font: $('#fontFamily').value, color: '#000000' });
+        addEdit({ type: 'text', page: n, x: x + 2, y: y + h * 0.25, text, size: Math.max(8, Math.round(h * 0.6)), font: $('#fontFamily').value, color: '#333333' });
       });
     } else if (state.tool === 'line') {
       addEdit({ type: 'line', page: n, x1: pt.x, y1: pt.y, x2: cur.x, y2: cur.y });
@@ -1204,7 +1199,7 @@ document.addEventListener('mouseup', (e) => {
             }
           } catch (err) { console.warn('Kunde inte läsa originalteckensnitt:', err); }
           showPopup(e.clientX, e.clientY, (text) => {
-            addEdit({ type: 'edittext', page: n, quads, text, size, font, color: '#000000' });
+            addEdit({ type: 'edittext', page: n, quads, text, size, font, color: '#333333' });
           });
         })();
       } else {
