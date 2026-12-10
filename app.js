@@ -1,4 +1,4 @@
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.4.0';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -38,6 +38,7 @@ const state = {
   tool: 'select',
   shape: 'circle',
   color: '#ffd60a',
+  textDrag: null,
   edits: [],
   editSeq: 0,
   search: { query: '', perPage: new Map(), flat: [], index: -1 },
@@ -82,6 +83,9 @@ function updateStatus() {
 }
 
 const EDIT_NAMES = { highlight: 'Highlight', underline: 'Understryk', edittext: 'Ändra text', text: 'Text', note: 'Anteckning', rect: 'Rektangel', line: 'Linje', shape: 'Form' };
+
+const FONT_CSS = { helvetica: 'Helvetica, Arial, sans-serif', times: 'Times New Roman, Times, serif', courier: 'Courier New, Courier, monospace' };
+const FONT_PDF = { helvetica: 'Helvetica', times: 'TimesRoman', courier: 'Courier' };
 
 function shapeGeom(shape, x, y, w, h) {
   const cx = x + w / 2, cy = y + h / 2;
@@ -727,9 +731,36 @@ function updateOverlay(n, viewport) {
       t.setAttribute('y', y);
       t.setAttribute('font-size', e.size * viewport.scale);
       t.setAttribute('fill', e.color);
-      t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
+      t.setAttribute('font-family', FONT_CSS[e.font] || FONT_CSS.helvetica);
       t.textContent = e.text;
       g.appendChild(t);
+      if (state.tool === 'select') {
+        g.style.pointerEvents = 'auto';
+        g.style.cursor = 'move';
+        g.addEventListener('mousedown', (ev) => {
+          if (state.tool !== 'select' || ev.target.dataset.handle) return;
+          ev.stopPropagation();
+          ev.preventDefault();
+          state.textDrag = { id: e.id, page: n, sx: ev.clientX, sy: ev.clientY, ox: e.x, oy: e.y, vp: viewport, resize: false };
+        });
+        const estW = Math.max(24, e.text.length * e.size * 0.5 * viewport.scale);
+        const hs = 9;
+        const h = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        h.setAttribute('x', x + estW);
+        h.setAttribute('y', y - hs / 2);
+        h.setAttribute('width', hs);
+        h.setAttribute('height', hs);
+        h.setAttribute('fill', '#ffffff');
+        h.setAttribute('stroke', e.color);
+        h.dataset.handle = '1';
+        h.style.cursor = 'nwse-resize';
+        h.addEventListener('mousedown', (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+          state.textDrag = { id: e.id, page: n, sy: ev.clientY, osize: e.size, vp: viewport, resize: true };
+        });
+        g.appendChild(h);
+      }
     } else if (e.type === 'note') {
       const [x, y] = toVp(e.x, e.y);
       const s = 16;
@@ -888,7 +919,12 @@ function showPopup(x, y, onOk) {
 async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
-  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const fonts = {
+    helvetica: await doc.embedFont(StandardFonts.Helvetica),
+    times: await doc.embedFont(StandardFonts.TimesRoman),
+    courier: await doc.embedFont(StandardFonts.Courier),
+  };
+  const font = fonts.helvetica;
   if (state.rotation) {
     for (let i = 0; i < doc.getPageCount(); i++) {
       const pg = doc.getPage(i);
@@ -903,7 +939,7 @@ async function exportPdf() {
     } else if (e.type === 'underline') {
       for (const q of e.quads) page.drawRectangle({ x: q.x, y: q.y, width: q.w, height: Math.max(1, q.h * 0.1), color: col, opacity: 0.9 });
     } else if (e.type === 'text') {
-      page.drawText(e.text, { x: e.x, y: e.y, size: e.size, font, color: col });
+      page.drawText(e.text, { x: e.x, y: e.y, size: e.size, font: fonts[FONT_PDF[e.font] ? e.font : 'helvetica'] || font, color: col });
     } else if (e.type === 'note') {
       page.drawRectangle({ x: e.x, y: e.y, width: 16, height: 16, color: rgb(1, 0.84, 0.04) });
       page.drawText(e.text, { x: e.x + 22, y: e.y + 4, size: 10, font, color: rgb(0.2, 0.2, 0.2) });
@@ -1010,12 +1046,27 @@ document.addEventListener('mousedown', (e) => {
 });
 
 window.addEventListener('mousemove', (e) => {
+  if (state.textDrag) {
+    const d = state.textDrag;
+    const ed = state.edits.find((x) => x.id === d.id);
+    if (!ed) { state.textDrag = null; return; }
+    const scale = d.vp.scale || 1;
+    if (d.resize) {
+      ed.size = Math.max(6, Math.min(200, d.osize + (e.clientY - d.sy) / scale));
+    } else {
+      ed.x = d.ox + (e.clientX - d.sx) / scale;
+      ed.y = d.oy + (e.clientY - d.sy) / scale;
+    }
+    updateOverlay(d.page, d.vp);
+    return;
+  }
   if (!state.dragStart) return;
   const cur = eventToPdfPoint(e, state.dragStart.n);
   if (cur) state.dragStart.cur = cur;
 });
 
 document.addEventListener('mouseup', (e) => {
+  if (state.textDrag) { state.textDrag = null; updateStatus(); return; }
   if (state.dragStart) {
     const { n, pt, cur } = state.dragStart;
     state.dragStart = null;
@@ -1053,7 +1104,7 @@ document.addEventListener('click', (e) => {
     const pt = eventToPdfPoint(e, n);
     if (!pt) { console.warn('[pdf-lasare] ingen pdf-punkt för sida', n); return; }
     showPopup(e.clientX, e.clientY, (text) => {
-      addEdit({ type: state.tool, page: n, x: pt.x, y: pt.y, text, size: 14 });
+      addEdit({ type: state.tool, page: n, x: pt.x, y: pt.y, text, size: +($('#fontSize').value) || 14, font: $('#fontFamily').value });
     });
   }
 });
