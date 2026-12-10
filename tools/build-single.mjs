@@ -31,4 +31,5 @@ if (out.includes('vendor/pdf.js?') || out.includes('app.js?') || out.includes('s
 }
 
 writeFileSync(join(root, 'pdf-lasare.html'), out);
-console.log(`Skapade pdf-lasare.html (v${version}), ${(out.length / 1024 / 1024).toFixed(2)} MB`);
+writeFileSync(join(root, `pdf-lasare-v${version}.html`), out);
+console.log(`Skapade pdf-lasare.html + pdf-lasare-v${version}.html, ${(out.length / 1024 / 1024).toFixed(2)} MB`);
