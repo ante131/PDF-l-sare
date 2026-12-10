@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.9';
+const APP_VERSION = '1.4.10';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1120,7 +1120,7 @@ document.addEventListener('mousedown', (e) => {
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
   console.log('[pdf-lasare] mousedown på sida', n, 'verktyg:', state.tool);
-  if (state.tool === 'rect' || state.tool === 'line' || state.tool === 'shape' || state.tool === 'censor') {
+  if (state.tool === 'rect' || state.tool === 'line' || state.tool === 'shape' || state.tool === 'censor' || state.tool === 'vitmark') {
     const pt = eventToPdfPoint(e, n);
     if (!pt) { console.warn('[pdf-lasare] ingen pdf-punkt för sida', n); return; }
     state.dragStart = { n, pt };
@@ -1160,6 +1160,8 @@ document.addEventListener('mouseup', (e) => {
     if (!cur) return;
     if (state.tool === 'rect' || state.tool === 'shape') {
       addEdit({ type: state.tool, shape: state.shape, page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked });
+    } else if (state.tool === 'vitmark') {
+      addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: true, color: '#ffffff' });
     } else if (state.tool === 'censor') {
       const x = Math.min(pt.x, cur.x), y = Math.min(pt.y, cur.y), w = Math.abs(pt.x - cur.x), h = Math.abs(pt.y - cur.y);
       addEdit({ type: 'rect', page: n, x, y, w, h, filled: true, color: '#ffffff' });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.4.9 (enkel fil)</title>
+<title>PDF-läsare v1.4.10 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -340,6 +340,7 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   <button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button>
   <button class="tool" data-tool="edittext" title="Markera text och ersätt den med ny text">Ändra text</button>
   <button class="tool" data-tool="censor" title="Dra en ruta: täcks med vitt och du skriver ny text ovanpå — fungerar även på inskannade PDF:er">Svartmarkera</button>
+  <button class="tool" data-tool="vitmark" title="Dra en ruta: täcks bara med vitt (ingen text) — smälter in i dokumentet">Vitmarkera</button>
   <button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button>
   <button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button>
   <button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button>
@@ -76979,7 +76980,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.4.9';
+const APP_VERSION = '1.4.10';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -78101,7 +78102,7 @@ document.addEventListener('mousedown', (e) => {
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
   console.log('[pdf-lasare] mousedown på sida', n, 'verktyg:', state.tool);
-  if (state.tool === 'rect' || state.tool === 'line' || state.tool === 'shape' || state.tool === 'censor') {
+  if (state.tool === 'rect' || state.tool === 'line' || state.tool === 'shape' || state.tool === 'censor' || state.tool === 'vitmark') {
     const pt = eventToPdfPoint(e, n);
     if (!pt) { console.warn('[pdf-lasare] ingen pdf-punkt för sida', n); return; }
     state.dragStart = { n, pt };
@@ -78141,6 +78142,8 @@ document.addEventListener('mouseup', (e) => {
     if (!cur) return;
     if (state.tool === 'rect' || state.tool === 'shape') {
       addEdit({ type: state.tool, shape: state.shape, page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked });
+    } else if (state.tool === 'vitmark') {
+      addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: true, color: '#ffffff' });
     } else if (state.tool === 'censor') {
       const x = Math.min(pt.x, cur.x), y = Math.min(pt.y, cur.y), w = Math.abs(pt.x - cur.x), h = Math.abs(pt.y - cur.y);
       addEdit({ type: 'rect', page: n, x, y, w, h, filled: true, color: '#ffffff' });
