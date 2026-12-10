@@ -32,7 +32,8 @@ Appen är versionerad (`1.0.0`). Alla tillgångar i `index.html` laddas med `?v=
 
 ### Redigera (sparas som en ny PDF)
 - **Highlight** / **Understryk** – markera text i dokumentet
-- **Ändra text** – markera befintlig text och skriv ersättningstext (gamla texten täcks över, både i vyn och i exporterad PDF)
+- **Ändra text** – markera befintlig text och skriv ersättningstext; matchar automatiskt originalets storlek/teckensnitt och blir svart (gamla texten täcks över, både i vyn och i exporterad PDF)
+- **Svartmarkera** – dra en ruta så täcks den med vitt och du skriver ny text ovanpå; fungerar även på **inskannade/bild-PDF:er** där text inte går att markera
 - **Text** – klicka på sidan och skriv egen text; välj **storlek** och **teckensnitt** (Helvetica/Times/Courier) i verktygsraden. Med verktyget Markera kan du sedan **dra texten** för att flytta den, dra i rutan nere till höger för att **ändra storlek**, ändra storlek/teckensnitt/färg i verktygsraden och **dubbelklicka** texten för att **redigera innehållet**
 - **Anteckning** – lämna en kommentar på sidan
 - **Rektangel** / **Linje** – dra för att rita (kryssa i "Fylld" bredvid för ifylld rektangel)
