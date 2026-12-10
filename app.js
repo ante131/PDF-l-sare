@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.4';
+const APP_VERSION = '1.4.5';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1088,7 +1088,7 @@ $('#btnSearchPrev').addEventListener('click', () => gotoMatch(-1));
 const viewerWrap = $('#viewerWrap');
 
 document.addEventListener('mousedown', (e) => {
-  if (state.tool === 'select' && !(e.target.closest && e.target.closest('.edit'))) state.selEdit = null;
+  if (state.tool === 'select' && e.target.closest && e.target.closest('#viewerWrap') && !e.target.closest('.edit')) state.selEdit = null;
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
   console.log('[pdf-lasare] mousedown på sida', n, 'verktyg:', state.tool);
