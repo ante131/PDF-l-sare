@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -737,21 +737,43 @@ function updateOverlay(n, viewport) {
       if (state.tool === 'select') {
         g.style.pointerEvents = 'auto';
         g.style.cursor = 'move';
+        const fs = e.size * viewport.scale;
+        const estW = Math.max(40, e.text.length * e.size * 0.55 * viewport.scale);
+        const bx = x - 6, by = y - fs * 1.05, bw = estW + 14, bh = fs * 1.35;
+        const NS = 'http://www.w3.org/2000/svg';
+        const hit = document.createElementNS(NS, 'rect');
+        hit.setAttribute('x', bx);
+        hit.setAttribute('y', by);
+        hit.setAttribute('width', bw);
+        hit.setAttribute('height', bh);
+        hit.setAttribute('fill', 'rgba(0,0,0,0)');
+        g.appendChild(hit);
+        const ol = document.createElementNS(NS, 'rect');
+        ol.setAttribute('x', bx);
+        ol.setAttribute('y', by);
+        ol.setAttribute('width', bw);
+        ol.setAttribute('height', bh);
+        ol.setAttribute('fill', 'none');
+        ol.setAttribute('stroke', e.color);
+        ol.setAttribute('stroke-width', 1);
+        ol.setAttribute('stroke-dasharray', '5 3');
+        ol.setAttribute('opacity', 0.8);
+        g.appendChild(ol);
         g.addEventListener('mousedown', (ev) => {
           if (state.tool !== 'select' || ev.target.dataset.handle) return;
           ev.stopPropagation();
           ev.preventDefault();
           state.textDrag = { id: e.id, page: n, sx: ev.clientX, sy: ev.clientY, ox: e.x, oy: e.y, vp: viewport, resize: false };
         });
-        const estW = Math.max(24, e.text.length * e.size * 0.5 * viewport.scale);
-        const hs = 9;
-        const h = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        h.setAttribute('x', x + estW);
-        h.setAttribute('y', y - hs / 2);
+        const hs = 14;
+        const h = document.createElementNS(NS, 'rect');
+        h.setAttribute('x', bx + bw - hs / 2);
+        h.setAttribute('y', by + bh - hs / 2);
         h.setAttribute('width', hs);
         h.setAttribute('height', hs);
-        h.setAttribute('fill', '#ffffff');
-        h.setAttribute('stroke', e.color);
+        h.setAttribute('fill', e.color);
+        h.setAttribute('stroke', '#ffffff');
+        h.setAttribute('stroke-width', 1.5);
         h.dataset.handle = '1';
         h.style.cursor = 'nwse-resize';
         h.addEventListener('mousedown', (ev) => {
