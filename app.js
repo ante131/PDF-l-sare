@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.14';
+const APP_VERSION = '1.4.15';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -504,7 +504,7 @@ async function createSamplePdf() {
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const paragraphs = [
     ['Välkommen till PDF-läsaren!', 'Detta är ett exempel på en PDF som skapats direkt i webbläsaren.'],
-    ['Så använder du läsaren', 'Zooma med + och −, eller välj "Anpassa bredd". Sök med Ctrl+F. Markera text och välj verktyget Highlight för att färglägga den.'],
+    ['Så använder du läsaren', 'Zooma med + och -, eller välj "Anpassa bredd". Sök med Ctrl+F. Markera text och välj verktyget Highlight för att färglägga den.'],
     ['Redigera och exportera', 'Lägg till text, anteckningar, rektanglar och linjer. Klicka på "Exportera PDF" för att spara en ny fil med dina ändringar. Allt sker lokalt på din dator.'],
   ];
   for (let p = 0; p < 3; p++) {
