@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.4.11 (enkel fil)</title>
+<title>PDF-läsare v1.4.12 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -76980,7 +76980,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.4.11';
+const APP_VERSION = '1.4.12';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77192,6 +77192,72 @@ function shapeGeom(shape, x, y, w, h) {
     return { segs, closed: true };
   }
   return { segs: [[x, y, x + w, y + h]], closed: false };
+}
+
+function drawDragPreview(n, a, b) {
+  const p = state.pages.get(n);
+  if (!p) return;
+  const page = stateDocPage(n);
+  if (!page) return;
+  const base = state.baseViewports[n];
+  const viewport = page.getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
+  let pv = p.svg.querySelector('.dragPreview');
+  if (!pv) {
+    pv = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    pv.setAttribute('class', 'dragPreview');
+    pv.style.pointerEvents = 'none';
+    p.svg.appendChild(pv);
+  }
+  pv.innerHTML = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  const toVp = (x, y) => viewport.convertToViewportPoint(x, y);
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
+  const col = state.tool === 'vitmark' || state.tool === 'censor' ? '#ffffff' : state.color;
+  if (state.tool === 'line') {
+    const [x1, y1] = toVp(a.x, a.y);
+    const [x2, y2] = toVp(b.x, b.y);
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1);
+    l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+    l.setAttribute('stroke', col); l.setAttribute('stroke-width', 2);
+    l.setAttribute('stroke-dasharray', '6 4');
+    pv.appendChild(l);
+  } else if (state.tool === 'rect' || state.tool === 'censor' || state.tool === 'vitmark') {
+    const [x1, y1] = toVp(x, y + h);
+    const [x2, y2] = toVp(x + w, y);
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', Math.min(x1, x2)); r.setAttribute('y', Math.min(y1, y2));
+    r.setAttribute('width', Math.abs(x2 - x1)); r.setAttribute('height', Math.abs(y2 - y1));
+    r.setAttribute('fill', col); r.setAttribute('opacity', 0.25);
+    r.setAttribute('stroke', col); r.setAttribute('stroke-width', 2);
+    r.setAttribute('stroke-dasharray', '6 4');
+    pv.appendChild(r);
+  } else if (state.tool === 'shape') {
+    const geom = shapeGeom(state.shape, x, y, w, h);
+    if (geom.ellipse) {
+      const [cx, cy] = toVp(geom.ellipse.cx, geom.ellipse.cy);
+      const el = document.createElementNS(NS, 'ellipse');
+      el.setAttribute('cx', cx); el.setAttribute('cy', cy);
+      el.setAttribute('rx', geom.ellipse.rx * viewport.scale);
+      el.setAttribute('ry', geom.ellipse.ry * viewport.scale);
+      el.setAttribute('fill', col); el.setAttribute('opacity', 0.25);
+      el.setAttribute('stroke', col); el.setAttribute('stroke-width', 2);
+      el.setAttribute('stroke-dasharray', '6 4');
+      pv.appendChild(el);
+    } else {
+      const d = geom.segs.map((s, i) => {
+        const [ax, ay] = toVp(s[0], s[1]);
+        const [bx, by] = toVp(s[2], s[3]);
+        return (i === 0 ? 'M' : 'L') + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' L' + bx.toFixed(1) + ' ' + by.toFixed(1);
+      }).join(' ') + (geom.closed ? ' Z' : '');
+      const pa = document.createElementNS(NS, 'path');
+      pa.setAttribute('d', d);
+      pa.setAttribute('fill', geom.closed ? col : 'none'); pa.setAttribute('opacity', 0.25);
+      pa.setAttribute('stroke', col); pa.setAttribute('stroke-width', 2);
+      pa.setAttribute('stroke-dasharray', '6 4');
+      pv.appendChild(pa);
+    }
+  }
 }
 
 function segsToPath(segs, closed) {
@@ -78130,7 +78196,10 @@ window.addEventListener('mousemove', (e) => {
   }
   if (!state.dragStart) return;
   const cur = eventToPdfPoint(e, state.dragStart.n);
-  if (cur) state.dragStart.cur = cur;
+  if (cur) {
+    state.dragStart.cur = cur;
+    drawDragPreview(state.dragStart.n, state.dragStart.pt, cur);
+  }
 });
 
 document.addEventListener('mouseup', (e) => {
@@ -78138,6 +78207,8 @@ document.addEventListener('mouseup', (e) => {
   if (state.dragStart) {
     const { n, pt, cur } = state.dragStart;
     state.dragStart = null;
+    const pv = state.pages.get(n) && state.pages.get(n).svg.querySelector('.dragPreview');
+    if (pv) pv.remove();
     console.log('[pdf-lasare] mouseup efter drag, cur:', !!cur);
     if (!cur) return;
     if (state.tool === 'rect' || state.tool === 'shape') {
