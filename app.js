@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.13';
+const APP_VERSION = '1.4.14';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1240,9 +1240,9 @@ document.addEventListener('mouseup', (e) => {
       addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: true, color: '#ffffff' });
     } else if (state.tool === 'censor') {
       const x = Math.min(pt.x, cur.x), y = Math.min(pt.y, cur.y), w = Math.abs(pt.x - cur.x), h = Math.abs(pt.y - cur.y);
-      addEdit({ type: 'rect', page: n, x, y, w, h, filled: true, color: '#ffffff' });
+      addEdit({ type: 'rect', page: n, x, y, w, h, filled: true, color: '#000000' });
       showPopup(e.clientX, e.clientY, (text) => {
-        addEdit({ type: 'text', page: n, x: x + 2, y: y + h * 0.25, text, size: Math.max(8, Math.round(h * 0.6)), font: $('#fontFamily').value, color: '#333333' });
+        addEdit({ type: 'text', page: n, x: x + 3, y: y + h * 0.25, text, size: Math.max(8, Math.round(h * 0.6)), font: $('#fontFamily').value, color: '#ffffff' });
       });
     } else if (state.tool === 'line') {
       addEdit({ type: 'line', page: n, x1: pt.x, y1: pt.y, x2: cur.x, y2: cur.y });
