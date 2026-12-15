@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.12';
+const APP_VERSION = '1.4.13';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -18,7 +18,7 @@ function showError(msg) {
   bar.textContent = 'Fel: ' + msg;
   bar.hidden = false;
   clearTimeout(showError._t);
-  showError._t = setTimeout(() => { bar.hidden = true; }, 15000);
+  showError._t = setTimeout(() => { bar.hidden = true; }, 8000);
 }
 window.addEventListener('error', (e) => showError(e.message));
 window.addEventListener('unhandledrejection', (e) => showError((e.reason && e.reason.message) || String(e.reason)));
@@ -230,7 +230,7 @@ function drawDragPreview(n, a, b) {
   const NS = 'http://www.w3.org/2000/svg';
   const toVp = (x, y) => viewport.convertToViewportPoint(x, y);
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
-  const col = state.tool === 'vitmark' || state.tool === 'censor' ? '#ffffff' : state.color;
+  const col = state.tool === 'vitmark' ? '#ffffff' : state.tool === 'censor' ? '#000000' : state.color;
   if (state.tool === 'line') {
     const [x1, y1] = toVp(a.x, a.y);
     const [x2, y2] = toVp(b.x, b.y);
@@ -246,7 +246,7 @@ function drawDragPreview(n, a, b) {
     const r = document.createElementNS(NS, 'rect');
     r.setAttribute('x', Math.min(x1, x2)); r.setAttribute('y', Math.min(y1, y2));
     r.setAttribute('width', Math.abs(x2 - x1)); r.setAttribute('height', Math.abs(y2 - y1));
-    r.setAttribute('fill', col); r.setAttribute('opacity', 0.25);
+    r.setAttribute('fill', col); r.setAttribute('opacity', 0.55);
     r.setAttribute('stroke', col); r.setAttribute('stroke-width', 2);
     r.setAttribute('stroke-dasharray', '6 4');
     pv.appendChild(r);
@@ -498,6 +498,7 @@ async function downloadOriginal() {
 }
 
 async function createSamplePdf() {
+  try {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -516,6 +517,10 @@ async function createSamplePdf() {
   }
   const bytes = await doc.save();
   await loadDocument(bytes, 'exempel.pdf');
+  } catch (err) {
+    console.error(err);
+    showError('Kunde inte skapa exempel-PDF: ' + (err && err.message ? err.message : err));
+  }
 }
 
 /* ---------- Siduppbyggnad och rendering ---------- */

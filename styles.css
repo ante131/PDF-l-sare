@@ -220,6 +220,7 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   font-size: 13px;
   pointer-events: none;
 }
+#errorBar[hidden] { display: none; }
 
 #searchBar[hidden] { display: none; }
 
