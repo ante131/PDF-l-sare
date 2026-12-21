@@ -93,7 +93,6 @@
     <option value="courier">Courier</option>
     <option value="courierBold">Courier Fet</option>
   </select>
-  <span id="status" style="color:var(--muted);font-size:12px;margin-left:4px;"></span>
 
   <span class="sep"></span>
 
@@ -107,8 +106,27 @@
   <button id="btnFromWord" title="Öppna en Word-fil (.docx) och gör om den till PDF">Word→PDF</button>
   <button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button>
   <button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button>
+  <button id="btnHelp" title="Visa kortkommandon och hjälp (? )">?</button>
   </div>
 </header>
+
+<div id="helpPanel" hidden>
+  <div class="helpCard">
+    <h2>Kortkommandon <button id="btnHelpClose" title="Stäng">✕</button></h2>
+    <table>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Öppna PDF</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Sök i dokumentet</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Exportera redigerad PDF</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Ångra senaste ändringen</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Zooma in / ut</td></tr>
+      <tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd> eller pilar</td><td>Byt sida</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Första / sista sidan</td></tr>
+      <tr><td><kbd>Delete</kbd></td><td>Ta bort vald textruta</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Stäng popup / sök / hjälp</td></tr>
+    </table>
+    <p class="helpTip">Tips: med <b>Markera</b> aktivt kan du klicka en textruta för att ändra storlek/teckensnitt/färg i verktygsraden, dra för att flytta, dubbelklicka för att redigera texten.</p>
+  </div>
+</div>
 
 <div id="searchBar" hidden>
   <input id="searchInput" type="search" placeholder="Sök i dokumentet… (Enter = nästa, Shift+Enter = föregående)">
@@ -137,6 +155,9 @@
         <button id="btnWelcomeOpen">Öppna PDF-fil</button>
         <button id="btnSample">Skapa exempel-PDF</button>
       </div>
+      <div class="welcomeFeats">
+        <span>🔍 Sök</span><span>🖍️ Highlight</span><span>✏️ Ändra text</span><span>🧽 Vit-/svartmarkera</span><span>📐 Former</span><span>📄 Sidor</span><span>🔤 PDF↔Word</span><span>💾 Exportera</span>
+      </div>
       <p class="hint">Tips: dra och släpp en PDF var som helst i fönstret. Allt sker lokalt i webbläsaren — ingen fil skickas någonstans.</p>
     </div>
   </div>
@@ -145,10 +166,12 @@
 <input type="file" id="fileInput" accept="application/pdf" hidden>
 <input type="file" id="docxInput" accept=".docx" hidden>
 
-<script src="vendor/pdf.js?v=1.4.15"></script>
-<script src="vendor/pdf-lib.min.js?v=1.4.15"></script>
-<script src="vendor/jszip.min.js?v=1.4.15"></script>
-<script src="app.js?v=1.4.15"></script>
+<div id="statusBar"></div>
+
+<script src="vendor/pdf.js?v=1.5.0"></script>
+<script src="vendor/pdf-lib.min.js?v=1.5.0"></script>
+<script src="vendor/jszip.min.js?v=1.5.0"></script>
+<script src="app.js?v=1.5.0"></script>
 
 </body>
 </html>

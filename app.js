@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.15';
+const APP_VERSION = '1.5.0';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -73,6 +73,7 @@ function setTool(tool) {
   state.tool = tool;
   $$('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
   document.body.classList.toggle('toolEraser', tool === 'eraser');
+  document.body.className = [...document.body.classList].filter((c) => !c.startsWith('tool-') || c === 'toolEraser').join(' ') + ' tool-' + tool;
   console.log('[pdf-lasare] verktyg:', tool);
   updateStatus();
   for (const [n, p] of state.pages) {
@@ -83,9 +84,19 @@ function setTool(tool) {
   }
 }
 
+const TOOL_NAMES = { select: 'Markera', highlight: 'Highlight', underline: 'Understryk', edittext: 'Ändra text', censor: 'Svartmarkera', vitmark: 'Vitmarkera', text: 'Text', note: 'Anteckning', rect: 'Rektangel', line: 'Linje', shape: 'Form', eraser: 'Radera' };
+
 function updateStatus() {
-  const el = $('#status');
-  if (el) el.textContent = 'Verktyg: ' + state.tool + ' | Ändringar: ' + state.edits.length;
+  const el = $('#statusBar');
+  if (el) {
+    const zoomPct = state.fitMode === 'width' ? 'Anpassad bredd' : state.fitMode === 'page' ? 'Anpassad sida' : Math.round(state.scale * 100) + '%';
+    el.innerHTML = '';
+    const mk = (t) => { const s = document.createElement('span'); s.textContent = t; el.appendChild(s); };
+    if (state.doc) mk('Sida ' + state.pageNum + ' / ' + state.pageCount);
+    mk('Zoom: ' + zoomPct);
+    mk('Verktyg: ' + (TOOL_NAMES[state.tool] || state.tool));
+    mk('Ändringar: ' + state.edits.length);
+  }
   renderEditList();
 }
 
@@ -697,6 +708,7 @@ function updateCurrentPage() {
     $('#pageInput').value = best;
     $$('.thumb').forEach((t) => t.classList.toggle('current', +t.dataset.page === best));
   }
+  updateStatus();
 }
 
 function scrollToPage(n, behavior = 'smooth') {
@@ -1140,10 +1152,12 @@ $('#btnNextPage').addEventListener('click', () => scrollToPage(state.pageNum + 1
 $('#pageInput').addEventListener('change', (e) => scrollToPage(+e.target.value || 1));
 $('#viewerWrap').addEventListener('scroll', updateCurrentPage);
 
-$('#btnZoomIn').addEventListener('click', () => zoomBy(1.2));
-$('#btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.2));
-$('#zoomSelect').addEventListener('change', (e) => setZoom(e.target.value));
+$('#btnZoomIn').addEventListener('click', () => { zoomBy(1.2); updateStatus(); });
+$('#btnZoomOut').addEventListener('click', () => { zoomBy(1 / 1.2); updateStatus(); });
+$('#zoomSelect').addEventListener('change', (e) => { setZoom(e.target.value); updateStatus(); });
 $('#btnRotate').addEventListener('click', () => { state.rotation = (state.rotation + 90) % 360; rerender(); });
+$('#btnHelp').addEventListener('click', () => { const p = $('#helpPanel'); p.hidden = !p.hidden; });
+$('#btnHelpClose').addEventListener('click', () => { $('#helpPanel').hidden = true; });
 $('#btnTheme').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next);
@@ -1302,7 +1316,22 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.target.matches('input, textarea')) return;
+  if (e.target.matches('input, textarea')) {
+    if (e.key === 'Escape') e.target.blur();
+    return;
+  }
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.popup').forEach((el) => el.remove());
+    const sb = $('#searchBar'); if (sb && !sb.hidden) sb.hidden = true;
+    const hp = $('#helpPanel'); if (hp && !hp.hidden) hp.hidden = true;
+    state.selEdit = null;
+    return;
+  }
+  if (e.key === 'Delete' && state.selEdit) {
+    removeEdit(state.selEdit);
+    state.selEdit = null;
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
     e.preventDefault();
     searchBar.hidden = false;

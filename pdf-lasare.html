@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.4.15 (enkel fil)</title>
+<title>PDF-läsare v1.5.0 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -302,6 +302,58 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   .editLayer, .textLayer { display: none; }
 }
 
+/* ---- UX: statusrad, hjälp, pekare, välkomst ---- */
+#statusBar {
+  padding: 3px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 16px;
+}
+#helpPanel {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+#helpPanel[hidden] { display: none; }
+#helpPanel .helpCard {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 22px;
+  max-width: 460px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+}
+#helpPanel h2 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+#helpPanel h2 button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+#helpPanel table { border-collapse: collapse; font-size: 13px; }
+#helpPanel td { padding: 3px 12px 3px 0; }
+#helpPanel kbd {
+  background: var(--hover); border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 5px; font-size: 11px; font-family: inherit;
+}
+#helpPanel .helpTip { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.welcomeFeats {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+body.tool-rect #viewerWrap, body.tool-line #viewerWrap, body.tool-shape #viewerWrap,
+body.tool-censor #viewerWrap, body.tool-vitmark #viewerWrap { cursor: crosshair; }
+body.tool-text #viewerWrap, body.tool-note #viewerWrap, body.tool-edittext #viewerWrap,
+body.tool-highlight #viewerWrap, body.tool-underline #viewerWrap { cursor: text; }
+body.tool-eraser #viewerWrap { cursor: pointer; }
+
 </style>
 </head>
 <body>
@@ -391,7 +443,6 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
     <option value="courier">Courier</option>
     <option value="courierBold">Courier Fet</option>
   </select>
-  <span id="status" style="color:var(--muted);font-size:12px;margin-left:4px;"></span>
 
   <span class="sep"></span>
 
@@ -405,8 +456,27 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   <button id="btnFromWord" title="Öppna en Word-fil (.docx) och gör om den till PDF">Word→PDF</button>
   <button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button>
   <button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button>
+  <button id="btnHelp" title="Visa kortkommandon och hjälp (? )">?</button>
   </div>
 </header>
+
+<div id="helpPanel" hidden>
+  <div class="helpCard">
+    <h2>Kortkommandon <button id="btnHelpClose" title="Stäng">✕</button></h2>
+    <table>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Öppna PDF</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Sök i dokumentet</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Exportera redigerad PDF</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Ångra senaste ändringen</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Zooma in / ut</td></tr>
+      <tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd> eller pilar</td><td>Byt sida</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Första / sista sidan</td></tr>
+      <tr><td><kbd>Delete</kbd></td><td>Ta bort vald textruta</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Stäng popup / sök / hjälp</td></tr>
+    </table>
+    <p class="helpTip">Tips: med <b>Markera</b> aktivt kan du klicka en textruta för att ändra storlek/teckensnitt/färg i verktygsraden, dra för att flytta, dubbelklicka för att redigera texten.</p>
+  </div>
+</div>
 
 <div id="searchBar" hidden>
   <input id="searchInput" type="search" placeholder="Sök i dokumentet… (Enter = nästa, Shift+Enter = föregående)">
@@ -435,6 +505,9 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
         <button id="btnWelcomeOpen">Öppna PDF-fil</button>
         <button id="btnSample">Skapa exempel-PDF</button>
       </div>
+      <div class="welcomeFeats">
+        <span>🔍 Sök</span><span>🖍️ Highlight</span><span>✏️ Ändra text</span><span>🧽 Vit-/svartmarkera</span><span>📐 Former</span><span>📄 Sidor</span><span>🔤 PDF↔Word</span><span>💾 Exportera</span>
+      </div>
       <p class="hint">Tips: dra och släpp en PDF var som helst i fönstret. Allt sker lokalt i webbläsaren — ingen fil skickas någonstans.</p>
     </div>
   </div>
@@ -442,6 +515,8 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
 
 <input type="file" id="fileInput" accept="application/pdf" hidden>
 <input type="file" id="docxInput" accept=".docx" hidden>
+
+<div id="statusBar"></div>
 
 <script>
 /**
@@ -76981,7 +77056,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.4.15';
+const APP_VERSION = '1.5.0';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77056,6 +77131,7 @@ function setTool(tool) {
   state.tool = tool;
   $$('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
   document.body.classList.toggle('toolEraser', tool === 'eraser');
+  document.body.className = [...document.body.classList].filter((c) => !c.startsWith('tool-') || c === 'toolEraser').join(' ') + ' tool-' + tool;
   console.log('[pdf-lasare] verktyg:', tool);
   updateStatus();
   for (const [n, p] of state.pages) {
@@ -77066,9 +77142,19 @@ function setTool(tool) {
   }
 }
 
+const TOOL_NAMES = { select: 'Markera', highlight: 'Highlight', underline: 'Understryk', edittext: 'Ändra text', censor: 'Svartmarkera', vitmark: 'Vitmarkera', text: 'Text', note: 'Anteckning', rect: 'Rektangel', line: 'Linje', shape: 'Form', eraser: 'Radera' };
+
 function updateStatus() {
-  const el = $('#status');
-  if (el) el.textContent = 'Verktyg: ' + state.tool + ' | Ändringar: ' + state.edits.length;
+  const el = $('#statusBar');
+  if (el) {
+    const zoomPct = state.fitMode === 'width' ? 'Anpassad bredd' : state.fitMode === 'page' ? 'Anpassad sida' : Math.round(state.scale * 100) + '%';
+    el.innerHTML = '';
+    const mk = (t) => { const s = document.createElement('span'); s.textContent = t; el.appendChild(s); };
+    if (state.doc) mk('Sida ' + state.pageNum + ' / ' + state.pageCount);
+    mk('Zoom: ' + zoomPct);
+    mk('Verktyg: ' + (TOOL_NAMES[state.tool] || state.tool));
+    mk('Ändringar: ' + state.edits.length);
+  }
   renderEditList();
 }
 
@@ -77680,6 +77766,7 @@ function updateCurrentPage() {
     $('#pageInput').value = best;
     $$('.thumb').forEach((t) => t.classList.toggle('current', +t.dataset.page === best));
   }
+  updateStatus();
 }
 
 function scrollToPage(n, behavior = 'smooth') {
@@ -78123,10 +78210,12 @@ $('#btnNextPage').addEventListener('click', () => scrollToPage(state.pageNum + 1
 $('#pageInput').addEventListener('change', (e) => scrollToPage(+e.target.value || 1));
 $('#viewerWrap').addEventListener('scroll', updateCurrentPage);
 
-$('#btnZoomIn').addEventListener('click', () => zoomBy(1.2));
-$('#btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.2));
-$('#zoomSelect').addEventListener('change', (e) => setZoom(e.target.value));
+$('#btnZoomIn').addEventListener('click', () => { zoomBy(1.2); updateStatus(); });
+$('#btnZoomOut').addEventListener('click', () => { zoomBy(1 / 1.2); updateStatus(); });
+$('#zoomSelect').addEventListener('change', (e) => { setZoom(e.target.value); updateStatus(); });
 $('#btnRotate').addEventListener('click', () => { state.rotation = (state.rotation + 90) % 360; rerender(); });
+$('#btnHelp').addEventListener('click', () => { const p = $('#helpPanel'); p.hidden = !p.hidden; });
+$('#btnHelpClose').addEventListener('click', () => { $('#helpPanel').hidden = true; });
 $('#btnTheme').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next);
@@ -78285,7 +78374,22 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.target.matches('input, textarea')) return;
+  if (e.target.matches('input, textarea')) {
+    if (e.key === 'Escape') e.target.blur();
+    return;
+  }
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.popup').forEach((el) => el.remove());
+    const sb = $('#searchBar'); if (sb && !sb.hidden) sb.hidden = true;
+    const hp = $('#helpPanel'); if (hp && !hp.hidden) hp.hidden = true;
+    state.selEdit = null;
+    return;
+  }
+  if (e.key === 'Delete' && state.selEdit) {
+    removeEdit(state.selEdit);
+    state.selEdit = null;
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
     e.preventDefault();
     searchBar.hidden = false;

@@ -294,3 +294,55 @@ body.toolEraser .editLayer .edit { pointer-events: auto; cursor: pointer; }
   .page { box-shadow: none; margin: 0 auto; page-break-after: always; }
   .editLayer, .textLayer { display: none; }
 }
+
+/* ---- UX: statusrad, hjälp, pekare, välkomst ---- */
+#statusBar {
+  padding: 3px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 16px;
+}
+#helpPanel {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+#helpPanel[hidden] { display: none; }
+#helpPanel .helpCard {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 22px;
+  max-width: 460px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+}
+#helpPanel h2 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+#helpPanel h2 button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+#helpPanel table { border-collapse: collapse; font-size: 13px; }
+#helpPanel td { padding: 3px 12px 3px 0; }
+#helpPanel kbd {
+  background: var(--hover); border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 5px; font-size: 11px; font-family: inherit;
+}
+#helpPanel .helpTip { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.welcomeFeats {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+body.tool-rect #viewerWrap, body.tool-line #viewerWrap, body.tool-shape #viewerWrap,
+body.tool-censor #viewerWrap, body.tool-vitmark #viewerWrap { cursor: crosshair; }
+body.tool-text #viewerWrap, body.tool-note #viewerWrap, body.tool-edittext #viewerWrap,
+body.tool-highlight #viewerWrap, body.tool-underline #viewerWrap { cursor: text; }
+body.tool-eraser #viewerWrap { cursor: pointer; }
