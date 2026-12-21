@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.10';
+const APP_VERSION = '1.5.11';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -227,6 +227,7 @@ function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {
     span.style.transform = '';
     span.style.width = 'auto';
+    span.style.paddingRight = '0.6em';
   }
 }
 

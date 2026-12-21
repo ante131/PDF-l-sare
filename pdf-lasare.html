@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.5.10 (enkel fil)</title>
+<title>PDF-läsare v1.5.11 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -201,7 +201,6 @@ body {
 .textLayer span {
   position: absolute;
   white-space: pre;
-  padding-right: 3px;
   cursor: text;
   color: transparent;
   transform-origin: 0 0;
@@ -77049,7 +77048,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.5.10';
+const APP_VERSION = '1.5.11';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77278,6 +77277,7 @@ function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {
     span.style.transform = '';
     span.style.width = 'auto';
+    span.style.paddingRight = '0.6em';
   }
 }
 
