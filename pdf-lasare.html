@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.5.8 (enkel fil)</title>
+<title>PDF-läsare v1.5.9 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -77049,7 +77049,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.5.8';
+const APP_VERSION = '1.5.9';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77754,11 +77754,12 @@ async function renderPage(n) {
 
   p.textDiv.innerHTML = '';
   try {
-    await pdfjsLib.renderTextLayer({
+    const textTask = pdfjsLib.renderTextLayer({
       textContentSource: page.streamTextContent(),
       container: p.textDiv,
       viewport,
     });
+    await textTask.promise;
     widenTextSpans(p.textDiv);
   } catch (err) {
     console.error('Textlager:', err);

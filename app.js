@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.8';
+const APP_VERSION = '1.5.9';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -703,11 +703,12 @@ async function renderPage(n) {
 
   p.textDiv.innerHTML = '';
   try {
-    await pdfjsLib.renderTextLayer({
+    const textTask = pdfjsLib.renderTextLayer({
       textContentSource: page.streamTextContent(),
       container: p.textDiv,
       viewport,
     });
+    await textTask.promise;
     widenTextSpans(p.textDiv);
   } catch (err) {
     console.error('Textlager:', err);
