@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.15';
+const APP_VERSION = '1.5.16';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -281,7 +281,7 @@ async function textItemsToQuads(n, rect) {
       }
     }
   }
-  const quads = [...lines.values()].map((l) => ({ x: l.x0, y: l.y - l.h * 0.85, w: l.x1 - l.x0, h: l.h * 1.1 }));
+  const quads = [...lines.values()].map((l) => ({ x: l.x0, y: l.y - l.h * 0.25, w: l.x1 - l.x0, h: l.h * 1.1 }));
   return quads.length ? quads : null;
 }
 
