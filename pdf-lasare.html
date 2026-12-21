@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.5.12 (enkel fil)</title>
+<title>PDF-läsare v1.5.13 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -207,7 +207,7 @@ body {
   user-select: text;
   -webkit-user-select: text;
 }
-.textLayer ::selection { background: rgba(80, 140, 255, 0.4); }
+.textLayer ::selection { background: transparent; }
 .textLayer mark.searchHit { background: rgba(255, 200, 0, 0.55); color: transparent; border-radius: 2px; }
 .textLayer mark.searchHit.current { background: rgba(255, 120, 0, 0.8); }
 
@@ -374,6 +374,9 @@ body.tool-eraser #viewerWrap { cursor: pointer; }
   user-select: none;
 }
 
+#selLayer { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+#selLayer .selRect { position: absolute; background: rgba(80, 140, 255, 0.38); border-radius: 2px; }
+
 </style>
 </head>
 <body>
@@ -507,6 +510,8 @@ body.tool-eraser #viewerWrap { cursor: pointer; }
 
 <input type="file" id="fileInput" accept="application/pdf" hidden>
 <input type="file" id="docxInput" accept=".docx" hidden>
+
+<div id="selLayer"></div>
 
 <div id="statusBar"></div>
 
@@ -77048,7 +77053,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.5.12';
+const APP_VERSION = '1.5.13';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77272,6 +77277,29 @@ function shapeGeom(shape, x, y, w, h) {
   }
   return { segs: [[x, y, x + w, y + h]], closed: false };
 }
+
+function paintSelection() {
+  const layer = $('#selLayer');
+  if (!layer) return;
+  layer.innerHTML = '';
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+  for (let i = 0; i < sel.rangeCount; i++) {
+    for (const r of sel.getRangeAt(i).getClientRects()) {
+      if (r.width < 1 || r.height < 1) continue;
+      const d = document.createElement('div');
+      d.className = 'selRect';
+      d.style.left = r.left + 'px';
+      d.style.top = r.top + 'px';
+      d.style.width = r.width + 'px';
+      d.style.height = r.height + 'px';
+      layer.appendChild(d);
+    }
+  }
+}
+document.addEventListener('selectionchange', paintSelection);
+window.addEventListener('scroll', paintSelection, true);
+window.addEventListener('resize', paintSelection);
 
 function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {

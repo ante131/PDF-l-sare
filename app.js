@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.12';
+const APP_VERSION = '1.5.13';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -222,6 +222,29 @@ function shapeGeom(shape, x, y, w, h) {
   }
   return { segs: [[x, y, x + w, y + h]], closed: false };
 }
+
+function paintSelection() {
+  const layer = $('#selLayer');
+  if (!layer) return;
+  layer.innerHTML = '';
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+  for (let i = 0; i < sel.rangeCount; i++) {
+    for (const r of sel.getRangeAt(i).getClientRects()) {
+      if (r.width < 1 || r.height < 1) continue;
+      const d = document.createElement('div');
+      d.className = 'selRect';
+      d.style.left = r.left + 'px';
+      d.style.top = r.top + 'px';
+      d.style.width = r.width + 'px';
+      d.style.height = r.height + 'px';
+      layer.appendChild(d);
+    }
+  }
+}
+document.addEventListener('selectionchange', paintSelection);
+window.addEventListener('scroll', paintSelection, true);
+window.addEventListener('resize', paintSelection);
 
 function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {
