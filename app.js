@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.13';
+const APP_VERSION = '1.5.14';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -234,10 +234,10 @@ function paintSelection() {
       if (r.width < 1 || r.height < 1) continue;
       const d = document.createElement('div');
       d.className = 'selRect';
-      d.style.left = r.left + 'px';
-      d.style.top = r.top + 'px';
-      d.style.width = r.width + 'px';
-      d.style.height = r.height + 'px';
+      d.style.left = (r.left - 1) + 'px';
+      d.style.top = (r.top - 1) + 'px';
+      d.style.width = (r.width + 10) + 'px';
+      d.style.height = (r.height + 2) + 'px';
       layer.appendChild(d);
     }
   }
