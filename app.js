@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.16';
+const APP_VERSION = '1.6.0';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -40,6 +40,7 @@ const state = {
   color: '#000000',
   textDrag: null,
   selEdit: null,
+  pageNumbers: false,
   edits: [],
   editSeq: 0,
   search: { query: '', perPage: new Map(), flat: [], index: -1 },
@@ -570,6 +571,79 @@ async function downloadOriginal() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+
+async function mergePdfs(files) {
+  try {
+    const out = await PDFDocument.create();
+    for (const f of files) {
+      const src = await PDFDocument.load(await f.arrayBuffer());
+      const pages = await out.copyPages(src, src.getPageIndices());
+      pages.forEach((p) => out.addPage(p));
+    }
+    const bytes = await out.save();
+    await loadDocument(bytes, 'sammanslagen.pdf');
+  } catch (err) { console.error(err); showError('Kunde inte slå ihop: ' + (err && err.message ? err.message : err)); }
+}
+
+function parseRanges(str, max) {
+  const set = new Set();
+  for (const part of str.split(',')) {
+    const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) continue;
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    for (let i = a; i <= Math.min(b, max); i++) if (i >= 1) set.add(i - 1);
+  }
+  return [...set].sort((x, y) => x - y);
+}
+
+async function splitPdf() {
+  if (!state.doc) return;
+  const s = window.prompt('Sidintervall att extrahera (t.ex. "1-3,5"):', '1-' + state.pageCount);
+  if (!s) return;
+  const idx = parseRanges(s, state.pageCount);
+  if (!idx.length) { showError('Inga giltiga sidnummer'); return; }
+  try {
+    const src = await PDFDocument.load(state.rawBytes);
+    const out = await PDFDocument.create();
+    const pages = await out.copyPages(src, idx);
+    pages.forEach((p) => out.addPage(p));
+    const bytes = await out.save();
+    downloadBlob(new Blob([bytes], { type: 'application/pdf' }), state.fileName.replace(/\.pdf$/i, '') + '-sidor.pdf');
+  } catch (err) { console.error(err); showError('Kunde inte dela: ' + (err && err.message ? err.message : err)); }
+}
+
+async function exportImages() {
+  if (!state.doc) return;
+  try {
+    const zip = new window.JSZip();
+    for (let n = 1; n <= state.pageCount; n++) {
+      const page = await state.doc.getPage(n);
+      const vp = page.getViewport({ scale: 2 });
+      const c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+      zip.file('sida-' + n + '.png', blob);
+    }
+    const out = await zip.generateAsync({ type: 'blob' });
+    downloadBlob(out, state.fileName.replace(/\.pdf$/i, '') + '-bilder.zip');
+  } catch (err) { console.error(err); showError('Kunde inte skapa bilder: ' + (err && err.message ? err.message : err)); }
+}
+
+async function imagesToPdf(files) {
+  try {
+    const out = await PDFDocument.create();
+    for (const f of files) {
+      const bytes = await f.arrayBuffer();
+      const img = /\.png$/i.test(f.name) ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+      const page = out.addPage([img.width, img.height]);
+      page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+    }
+    const bytes = await out.save();
+    await loadDocument(bytes, 'bilder-till-pdf.pdf');
+  } catch (err) { console.error(err); showError('Kunde inte skapa PDF av bilder: ' + (err && err.message ? err.message : err)); }
+}
+
 async function createSamplePdf() {
   try {
   const doc = await PDFDocument.create();
@@ -958,6 +1032,17 @@ function updateOverlay(n, viewport) {
   if (!p) return;
   const svg = p.svg;
   svg.innerHTML = '';
+  if (state.pageNumbers) {
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', viewport.width / 2);
+    t.setAttribute('y', viewport.height - 12);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('font-size', 10 * viewport.scale);
+    t.setAttribute('fill', '#666666');
+    t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
+    t.textContent = 'Sida ' + n + ' / ' + state.pageCount;
+    svg.appendChild(t);
+  }
   const toVp = (x, y) => viewport.convertToViewportPoint(x, y);
   for (const e of state.edits.filter((ed) => ed.page === n)) {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -1152,6 +1237,15 @@ function showPopup(x, y, onOk, initial) {
 async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
+  if (state.pageNumbers) {
+    const pf = await doc.embedFont(StandardFonts.Helvetica);
+    for (let i = 0; i < doc.getPageCount(); i++) {
+      const pg = doc.getPage(i);
+      const label = 'Sida ' + (i + 1) + ' / ' + doc.getPageCount();
+      const w = pf.widthOfTextAtSize(label, 10);
+      pg.drawText(label, { x: pg.getWidth() / 2 - w / 2, y: 14, size: 10, font: pf, color: rgb(0.4, 0.4, 0.4) });
+    }
+  }
   const fonts = {};
   for (const [k, name] of Object.entries(FONT_PDF)) fonts[k] = await doc.embedFont(StandardFonts[name]);
   const font = fonts.helvetica;
@@ -1241,6 +1335,13 @@ $('#btnEdits').addEventListener('click', () => { const p = $('#editPanel'); p.hi
 $('#btnDelPage').addEventListener('click', deleteCurrentPage);
 $('#btnDupPage').addEventListener('click', duplicateCurrentPage);
 $('#btnOrig').addEventListener('click', downloadOriginal);
+$('#btnMerge').addEventListener('click', () => $('#mergeInput').click());
+$('#mergeInput').addEventListener('change', (e) => { if (e.target.files.length) mergePdfs([...e.target.files]); e.target.value = ''; });
+$('#btnSplit').addEventListener('click', splitPdf);
+$('#btnToImages').addEventListener('click', exportImages);
+$('#btnFromImages').addEventListener('click', () => $('#imgInput').click());
+$('#imgInput').addEventListener('change', (e) => { if (e.target.files.length) imagesToPdf([...e.target.files]); e.target.value = ''; });
+$('#btnPageNum').addEventListener('click', () => { state.pageNumbers = !state.pageNumbers; rerender(); });
 $('#btnToWord').addEventListener('click', exportDocx);
 $('#btnFromWord').addEventListener('click', () => $('#docxInput').click());
 $('#docxInput').addEventListener('change', (e) => { if (e.target.files[0]) openDocx(e.target.files[0]); e.target.value = ''; });
