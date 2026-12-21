@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.5.3 (enkel fil)</title>
+<title>PDF-läsare v1.5.4 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -77049,7 +77049,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.5.3';
+const APP_VERSION = '1.5.4';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77284,6 +77284,29 @@ function widenTextSpans(container) {
   }
 }
 
+async function textItemsToQuads(n, rect) {
+  const page = stateDocPage(n);
+  if (!page) return null;
+  const tc = await page.getTextContent();
+  const lines = new Map();
+  for (const it of tc.items) {
+    if (!it.str || !it.str.trim()) continue;
+    const x = it.transform[4], y = it.transform[5];
+    const w = it.width || 0, h = it.height || 10;
+    if (x < rect.x + rect.w + 2 && x + w > rect.x - 2 && y < rect.y + rect.h + 2 && y - h * 0.2 > rect.y - h) {
+      const key = Math.round(y / 3);
+      if (!lines.has(key)) lines.set(key, { y, h, x0: x, x1: x + w });
+      else {
+        const l = lines.get(key);
+        l.x0 = Math.min(l.x0, x); l.x1 = Math.max(l.x1, x + w);
+        l.h = Math.max(l.h, h);
+      }
+    }
+  }
+  const quads = [...lines.values()].map((l) => ({ x: l.x0, y: l.y - l.h * 0.85, w: l.x1 - l.x0, h: l.h * 1.1 }));
+  return quads.length ? quads : null;
+}
+
 function drawDragPreview(n, a, b) {
   const p = state.pages.get(n);
   if (!p) return;
@@ -77312,7 +77335,7 @@ function drawDragPreview(n, a, b) {
     l.setAttribute('stroke', col); l.setAttribute('stroke-width', 2);
     l.setAttribute('stroke-dasharray', '6 4');
     pv.appendChild(l);
-  } else if (state.tool === 'rect' || state.tool === 'censor' || state.tool === 'vitmark') {
+  } else if (['rect', 'censor', 'vitmark', 'highlight', 'underline', 'edittext'].includes(state.tool)) {
     const [x1, y1] = toVp(x, y + h);
     const [x2, y2] = toVp(x + w, y);
     const r = document.createElementNS(NS, 'rect');
@@ -78269,11 +78292,13 @@ document.addEventListener('mousedown', (e) => {
   const n = pageFromEvent(e);
   if (!n || e.button !== 0) return;
   console.log('[pdf-lasare] mousedown på sida', n, 'verktyg:', state.tool);
-  if (state.tool === 'rect' || state.tool === 'line' || state.tool === 'shape' || state.tool === 'censor' || state.tool === 'vitmark') {
+  const drawTools = ['rect', 'line', 'shape', 'censor', 'vitmark'];
+  const textSelTools = ['highlight', 'underline', 'edittext'];
+  if (drawTools.includes(state.tool) || textSelTools.includes(state.tool)) {
     const pt = eventToPdfPoint(e, n);
     if (!pt) { console.warn('[pdf-lasare] ingen pdf-punkt för sida', n); return; }
     state.dragStart = { n, pt };
-    e.preventDefault();
+    if (drawTools.includes(state.tool)) e.preventDefault();
   }
 });
 
@@ -78312,6 +78337,40 @@ document.addEventListener('mouseup', (e) => {
     if (pv) pv.remove();
     console.log('[pdf-lasare] mouseup efter drag, cur:', !!cur);
     if (!cur) return;
+    if (['highlight', 'underline', 'edittext'].includes(state.tool)) {
+      (async () => {
+        let quads = selectionToQuads(n);
+        const dragDist = Math.hypot(cur.x - pt.x, cur.y - pt.y);
+        if (!quads && dragDist > 8) {
+          quads = await textItemsToQuads(n, { x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(cur.x - pt.x), h: Math.abs(cur.y - pt.y) });
+        }
+        if (!quads) return;
+        if (state.tool === 'edittext') {
+          let size = Math.max(8, quads[0].h * 0.8);
+          let font = 'helvetica';
+          try {
+            const tc = await stateDocPage(n).getTextContent();
+            const q0 = quads[0];
+            const item = tc.items.find((it) => it.str && it.str.trim() && it.transform[4] >= q0.x - 2 && it.transform[4] <= q0.x + q0.w + 2 && it.transform[5] >= q0.y - 2 && it.transform[5] <= q0.y + q0.h + 2);
+            if (item) {
+              if (item.height > 1) size = Math.round(item.height * 2) / 2;
+              const fn = (item.fontName || '').toLowerCase();
+              if (fn.includes('courier')) font = fn.includes('bold') ? 'courierBold' : 'courier';
+              else if (fn.includes('times')) font = fn.includes('bold') ? 'timesBold' : (fn.includes('italic') || fn.includes('oblique') ? 'timesItalic' : 'times');
+              else if (fn.includes('bold')) font = 'helveticaBold';
+              else if (fn.includes('italic') || fn.includes('oblique')) font = 'timesItalic';
+            }
+          } catch (err) { console.warn(err); }
+          showPopup(e.clientX, e.clientY, (text) => {
+            addEdit({ type: 'edittext', page: n, quads, text, size, font, color: '#333333' });
+          });
+        } else {
+          addEdit({ type: state.tool, page: n, quads });
+        }
+        window.getSelection().removeAllRanges();
+      })();
+      return;
+    }
     if (state.tool === 'rect' || state.tool === 'shape') {
       addEdit({ type: state.tool, shape: state.shape, page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked });
     } else if (state.tool === 'vitmark') {
