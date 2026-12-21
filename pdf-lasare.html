@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.5.7 (enkel fil)</title>
+<title>PDF-läsare v1.5.8 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -77049,7 +77049,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.5.7';
+const APP_VERSION = '1.5.8';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77276,8 +77276,8 @@ function shapeGeom(shape, x, y, w, h) {
 
 function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {
+    span.style.transform = '';
     span.style.width = 'auto';
-    span.style.minWidth = '100%';
   }
 }
 

@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.7';
+const APP_VERSION = '1.5.8';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -225,8 +225,8 @@ function shapeGeom(shape, x, y, w, h) {
 
 function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {
+    span.style.transform = '';
     span.style.width = 'auto';
-    span.style.minWidth = '100%';
   }
 }
 
