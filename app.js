@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.6';
+const APP_VERSION = '1.5.7';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -225,11 +225,8 @@ function shapeGeom(shape, x, y, w, h) {
 
 function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {
-    const fs = parseFloat(span.style.fontSize) || 10;
-    const w = parseFloat(span.style.width) || 0;
-    span.style.width = (w * 1.12 + fs * 0.4) + 'px';
-    const h = parseFloat(span.style.height) || 0;
-    if (h) span.style.height = (h + fs * 0.25) + 'px';
+    span.style.width = 'auto';
+    span.style.minWidth = '100%';
   }
 }
 
@@ -1288,11 +1285,12 @@ document.addEventListener('mouseup', (e) => {
     if (!cur) return;
     if (['highlight', 'underline', 'edittext'].includes(state.tool)) {
       (async () => {
-        let quads = selectionToQuads(n);
         const dragDist = Math.hypot(cur.x - pt.x, cur.y - pt.y);
-        if (!quads && dragDist > 8) {
+        let quads = null;
+        if (dragDist > 8) {
           quads = await textItemsToQuads(n, { x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(cur.x - pt.x), h: Math.abs(cur.y - pt.y) });
         }
+        if (!quads) quads = selectionToQuads(n);
         window.getSelection().removeAllRanges();
         if (!quads) return;
         if (state.tool === 'edittext') {
