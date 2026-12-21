@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.14';
+const APP_VERSION = '1.5.15';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -230,13 +230,21 @@ function paintSelection() {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
   for (let i = 0; i < sel.rangeCount; i++) {
-    for (const r of sel.getRangeAt(i).getClientRects()) {
+    const range = sel.getRangeAt(i);
+    let em = 14;
+    const node = range.commonAncestorContainer;
+    const span = (node.nodeType === 1 ? node : node.parentElement)?.closest?.('.textLayer span');
+    if (span) {
+      const fs = parseFloat(getComputedStyle(span).fontSize);
+      if (fs > 0) em = fs;
+    }
+    for (const r of range.getClientRects()) {
       if (r.width < 1 || r.height < 1) continue;
       const d = document.createElement('div');
       d.className = 'selRect';
       d.style.left = (r.left - 1) + 'px';
       d.style.top = (r.top - 1) + 'px';
-      d.style.width = (r.width + 10) + 'px';
+      d.style.width = (r.width + em * 0.8 + 4) + 'px';
       d.style.height = (r.height + 2) + 'px';
       layer.appendChild(d);
     }
