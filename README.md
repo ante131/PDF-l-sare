@@ -1,3 +1,8 @@
+## Kör igång
+
+- **Öppna direkt i webbläsaren (ingen nedladdning behövs):** https://cdn.jsdelivr.net/gh/ante131/PDF-l-sare@main/pdf-lasare.html
+- **Ladda ner senaste versionen som fil:** [pdf-lasare.html på GitHub](https://github.com/ante131/PDF-l-sare/blob/main/pdf-lasare.html) → klicka på nedladdningspilen (⬇) uppe till höger. Versionsmärkta filer finns också, t.ex. `pdf-lasare-v1.5.5.html`.
+
 # PDF-läsare
 
 En egen, lokal PDF-läsare och -redigerare som körs direkt i webbläsaren. Ingen fil skickas till någon server — allt bearbetas på din egen dator.
