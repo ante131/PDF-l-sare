@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -575,8 +575,10 @@ async function downloadOriginal() {
 async function mergePdfs(files) {
   try {
     const out = await PDFDocument.create();
-    for (const f of files) {
-      const src = await PDFDocument.load(await f.arrayBuffer());
+    const sources = [];
+    if (state.rawBytes) sources.push(await PDFDocument.load(state.rawBytes));
+    for (const f of files) sources.push(await PDFDocument.load(await f.arrayBuffer()));
+    for (const src of sources) {
       const pages = await out.copyPages(src, src.getPageIndices());
       pages.forEach((p) => out.addPage(p));
     }
