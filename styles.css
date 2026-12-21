@@ -194,6 +194,7 @@ body {
 .textLayer span {
   position: absolute;
   white-space: pre;
+  padding-right: 3px;
   cursor: text;
   color: transparent;
   transform-origin: 0 0;

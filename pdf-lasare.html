@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.5.1 (enkel fil)</title>
+<title>PDF-läsare v1.5.2 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -201,6 +201,7 @@ body {
 .textLayer span {
   position: absolute;
   white-space: pre;
+  padding-right: 3px;
   cursor: text;
   color: transparent;
   transform-origin: 0 0;
@@ -405,7 +406,7 @@ body.tool-eraser #viewerWrap { cursor: pointer; }
   <span id="pageCount">/ 0</span>
   <button id="btnNextPage" title="Nästa sida">▶</button></div>
   <div class="tbGroup"><span class="tbLabel">Markera</span><button class="tool active" data-tool="select" title="Markera text; dra i textrutor för att flytta eller ändra storlek">Markera</button><button class="tool" data-tool="highlight" title="Markera över vald text">Highlight</button><button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button><button class="tool" data-tool="edittext" title="Markera text och ersätt den med ny text">Ändra text</button><button class="tool" data-tool="censor" title="Dra en ruta: täcks med vitt och du skriver ny text ovanpå — fungerar även på inskannade PDF:er">Svartmarkera</button><button class="tool" data-tool="vitmark" title="Dra en ruta: täcks bara med vitt (ingen text) — smälter in i dokumentet">Vitmarkera</button></div>
-  <div class="tbGroup"><span class="tbLabel">Rita</span><button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button><button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button><button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button><label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel/form: fylld eller bara kontur">
+  <div class="tbGroup"><span class="tbLabel">Rita</span><button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button><button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button><label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel/form: fylld eller bara kontur">
     <input type="checkbox" id="fillRect"> Fylld
   </label><button class="tool" data-tool="line" title="Dra för att rita linje">Linje</button><button class="tool" data-tool="shape" title="Dra för att rita vald form">Form</button><select id="shapeSelect" title="Välj form">
     <option value="circle">Cirkel</option>
@@ -416,7 +417,7 @@ body.tool-eraser #viewerWrap { cursor: pointer; }
     <option value="check">Bock ✓</option>
     <option value="cross">Kryss ✗</option>
   </select></div>
-  <div class="tbGroup"><span class="tbLabel">Stil</span><input type="color" id="colorPicker" value="#ffd60a" title="Färg"><select id="fontSize" title="Textstorlek">
+  <div class="tbGroup"><span class="tbLabel">Stil</span><button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button><input type="color" id="colorPicker" value="#000000" title="Färg"><select id="fontSize" title="Textstorlek">
     <option value="6">6</option>
     <option value="8">8</option>
     <option value="9">9</option>
@@ -77048,7 +77049,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77087,7 +77088,7 @@ const state = {
   rotation: 0,
   tool: 'select',
   shape: 'circle',
-  color: '#ffd60a',
+  color: '#000000',
   textDrag: null,
   selEdit: null,
   edits: [],
@@ -77909,7 +77910,9 @@ function eventToPdfPoint(e, n) {
 
 function addEdit(edit) {
   edit.id = ++state.editSeq;
-  if (!edit.color) edit.color = state.color;
+  if (!edit.color) {
+    edit.color = (edit.type === 'highlight' || edit.type === 'underline') ? '#ffd60a' : state.color;
+  }
   state.edits.push(edit);
   console.log('[pdf-lasare] ändring tillagd:', edit.type, 'sida', edit.page, '| totalt:', state.edits.length);
   updateStatus();

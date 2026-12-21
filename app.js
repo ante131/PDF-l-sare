@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -37,7 +37,7 @@ const state = {
   rotation: 0,
   tool: 'select',
   shape: 'circle',
-  color: '#ffd60a',
+  color: '#000000',
   textDrag: null,
   selEdit: null,
   edits: [],
@@ -859,7 +859,9 @@ function eventToPdfPoint(e, n) {
 
 function addEdit(edit) {
   edit.id = ++state.editSeq;
-  if (!edit.color) edit.color = state.color;
+  if (!edit.color) {
+    edit.color = (edit.type === 'highlight' || edit.type === 'underline') ? '#ffd60a' : state.color;
+  }
   state.edits.push(edit);
   console.log('[pdf-lasare] ändring tillagd:', edit.type, 'sida', edit.page, '| totalt:', state.edits.length);
   updateStatus();
