@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.9';
+const APP_VERSION = '1.5.10';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -686,6 +686,7 @@ async function renderPage(n) {
   p.svg.style.height = viewport.height + 'px';
   p.textDiv.style.width = viewport.width + 'px';
   p.textDiv.style.height = viewport.height + 'px';
+  p.textDiv.style.setProperty('--scale-factor', viewport.scale);
 
   const ctx = p.canvas.getContext('2d');
   try {
