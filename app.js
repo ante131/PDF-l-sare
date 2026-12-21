@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.5.3';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -221,6 +221,16 @@ function shapeGeom(shape, x, y, w, h) {
     return { segs, closed: true };
   }
   return { segs: [[x, y, x + w, y + h]], closed: false };
+}
+
+function widenTextSpans(container) {
+  for (const span of container.querySelectorAll('span')) {
+    const fs = parseFloat(span.style.fontSize) || 10;
+    const w = parseFloat(span.style.width) || 0;
+    span.style.width = (w + fs * 0.35) + 'px';
+    const h = parseFloat(span.style.height) || 0;
+    if (h) span.style.height = (h + fs * 0.25) + 'px';
+  }
 }
 
 function drawDragPreview(n, a, b) {
@@ -678,6 +688,7 @@ async function renderPage(n) {
       container: p.textDiv,
       viewport,
     });
+    widenTextSpans(p.textDiv);
   } catch (err) {
     console.error('Textlager:', err);
   }
