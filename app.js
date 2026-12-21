@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.6.2';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -598,11 +598,30 @@ function parseRanges(str, max) {
   return [...set].sort((x, y) => x - y);
 }
 
+
+async function reorderPages(fromIdx, toIdx) {
+  if (!state.doc || fromIdx === toIdx) return;
+  const order = [...Array(state.pageCount).keys()];
+  const [m] = order.splice(fromIdx, 1);
+  order.splice(toIdx, 0, m);
+  const map = {};
+  order.forEach((old, ni) => { map[old + 1] = ni + 1; });
+  try {
+    const src = await PDFDocument.load(state.rawBytes);
+    const out = await PDFDocument.create();
+    const pages = await out.copyPages(src, order);
+    pages.forEach((p) => out.addPage(p));
+    state.edits = state.edits.map((e) => ({ ...e, page: map[e.page] || e.page }));
+    await loadDocument(await out.save(), state.fileName);
+    scrollToPage(map[state.pageNum] || 1);
+  } catch (err) { console.error(err); showError('Kunde inte flytta sida: ' + (err && err.message ? err.message : err)); }
+}
+
 async function splitPdf() {
   if (!state.doc) return;
-  const s = window.prompt('Sidintervall att extrahera (t.ex. "1-3,5"):', '1-' + state.pageCount);
+  const s = window.prompt('DELA PDF: vilka sidor ska sparas som en NY pdf? Skriv t.ex. "1-3,5" (sida 1-3 och 5) eller "alla". Nuvarande fil påverkas inte.', 'alla');
   if (!s) return;
-  const idx = parseRanges(s, state.pageCount);
+  const idx = /alla/i.test(s || '') ? [...Array(state.pageCount).keys()] : parseRanges(s, state.pageCount);
   if (!idx.length) { showError('Inga giltiga sidnummer'); return; }
   try {
     const src = await PDFDocument.load(state.rawBytes);
@@ -727,6 +746,14 @@ async function buildThumbnails() {
     label.textContent = 'Sida ' + n;
     t.appendChild(label);
     t.addEventListener('click', () => scrollToPage(n));
+    t.draggable = true;
+    t.addEventListener('dragstart', (ev) => { ev.dataTransfer.setData('text/plain', String(n)); ev.dataTransfer.effectAllowed = 'move'; });
+    t.addEventListener('dragover', (ev) => { ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; });
+    t.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      const from = +ev.dataTransfer.getData('text/plain');
+      if (from && from !== n) reorderPages(from - 1, n - 1);
+    });
     box.appendChild(t);
     thumbObserver.observe(t);
   }
@@ -1336,6 +1363,8 @@ $('#btnClear').addEventListener('click', () => { state.edits = []; updateStatus(
 $('#btnEdits').addEventListener('click', () => { const p = $('#editPanel'); p.hidden = !p.hidden; renderEditList(); });
 $('#btnDelPage').addEventListener('click', deleteCurrentPage);
 $('#btnDupPage').addEventListener('click', duplicateCurrentPage);
+$('#btnPageUp').addEventListener('click', () => reorderPages(state.pageNum - 1, state.pageNum - 2));
+$('#btnPageDown').addEventListener('click', () => reorderPages(state.pageNum - 1, state.pageNum));
 $('#btnOrig').addEventListener('click', downloadOriginal);
 $('#btnMerge').addEventListener('click', () => $('#mergeInput').click());
 $('#mergeInput').addEventListener('change', (e) => { if (e.target.files.length) mergePdfs([...e.target.files]); e.target.value = ''; });
