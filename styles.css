@@ -369,3 +369,8 @@ body.tool-eraser #viewerWrap { cursor: pointer; }
 
 #selLayer { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
 #selLayer .selRect { position: absolute; background: rgba(80, 140, 255, 0.38); border-radius: 2px; }
+
+/* tydligare knappar med ikoner */
+#toolbar button { padding: 6px 11px; font-size: 13px; }
+#toolbar .ic { margin-right: 5px; font-size: 14px; }
+.tbGroup { padding: 4px 8px; }
