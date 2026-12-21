@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.4';
+const APP_VERSION = '1.5.5';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1293,6 +1293,7 @@ document.addEventListener('mouseup', (e) => {
         if (!quads && dragDist > 8) {
           quads = await textItemsToQuads(n, { x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(cur.x - pt.x), h: Math.abs(cur.y - pt.y) });
         }
+        window.getSelection().removeAllRanges();
         if (!quads) return;
         if (state.tool === 'edittext') {
           let size = Math.max(8, quads[0].h * 0.8);
@@ -1316,7 +1317,6 @@ document.addEventListener('mouseup', (e) => {
         } else {
           addEdit({ type: state.tool, page: n, quads });
         }
-        window.getSelection().removeAllRanges();
       })();
       return;
     }
