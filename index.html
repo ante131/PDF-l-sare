@@ -29,30 +29,15 @@
     <button id="btnRotate" title="Rotera 90°">Rotera</button>
   </div>
   <div class="tbRight">
-
-    <button id="btnSearch" title="Sök (Ctrl+F)">Sök</button>
+  <div class="tbGroup"><span class="tbLabel">Sök & sida</span><button id="btnSearch" title="Sök (Ctrl+F)">Sök</button>
   <button id="btnPrevPage" title="Föregående sida">◀</button>
   <input id="pageInput" type="number" min="1" value="1" title="Sidnummer">
   <span id="pageCount">/ 0</span>
-  <button id="btnNextPage" title="Nästa sida">▶</button>
-
-  <span class="sep"></span>
-
-  <button class="tool active" data-tool="select" title="Markera text; dra i textrutor för att flytta eller ändra storlek">Markera</button>
-  <button class="tool" data-tool="highlight" title="Markera över vald text">Highlight</button>
-  <button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button>
-  <button class="tool" data-tool="edittext" title="Markera text och ersätt den med ny text">Ändra text</button>
-  <button class="tool" data-tool="censor" title="Dra en ruta: täcks med vitt och du skriver ny text ovanpå — fungerar även på inskannade PDF:er">Svartmarkera</button>
-  <button class="tool" data-tool="vitmark" title="Dra en ruta: täcks bara med vitt (ingen text) — smälter in i dokumentet">Vitmarkera</button>
-  <button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button>
-  <button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button>
-  <button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button>
-  <label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel/form: fylld eller bara kontur">
+  <button id="btnNextPage" title="Nästa sida">▶</button></div>
+  <div class="tbGroup"><span class="tbLabel">Markera</span><button class="tool" data-tool="highlight" title="Markera över vald text">Highlight</button><button class="tool" data-tool="underline" title="Stryk under vald text">Understryk</button><button class="tool" data-tool="edittext" title="Markera text och ersätt den med ny text">Ändra text</button><button class="tool" data-tool="censor" title="Dra en ruta: täcks med vitt och du skriver ny text ovanpå — fungerar även på inskannade PDF:er">Svartmarkera</button><button class="tool" data-tool="vitmark" title="Dra en ruta: täcks bara med vitt (ingen text) — smälter in i dokumentet">Vitmarkera</button></div>
+  <div class="tbGroup"><span class="tbLabel">Rita</span><button class="tool" data-tool="text" title="Lägg till text (klicka på sidan)">Text</button><button class="tool" data-tool="note" title="Lägg till anteckning (klicka på sidan)">Anteckning</button><button class="tool" data-tool="rect" title="Dra för att rita rektangel">Rektangel</button><label style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)" title="Rektangel/form: fylld eller bara kontur">
     <input type="checkbox" id="fillRect"> Fylld
-  </label>
-  <button class="tool" data-tool="line" title="Dra för att rita linje">Linje</button>
-  <button class="tool" data-tool="shape" title="Dra för att rita vald form">Form</button>
-  <select id="shapeSelect" title="Välj form">
+  </label><button class="tool" data-tool="line" title="Dra för att rita linje">Linje</button><button class="tool" data-tool="shape" title="Dra för att rita vald form">Form</button><select id="shapeSelect" title="Välj form">
     <option value="circle">Cirkel</option>
     <option value="ellipse">Ellips</option>
     <option value="arrow">Pil →</option>
@@ -60,10 +45,8 @@
     <option value="star">Stjärna</option>
     <option value="check">Bock ✓</option>
     <option value="cross">Kryss ✗</option>
-  </select>
-  <button class="tool" data-tool="eraser" title="Klicka på en markering för att ta bort den">Radera</button>
-  <input type="color" id="colorPicker" value="#ffd60a" title="Färg">
-  <select id="fontSize" title="Textstorlek">
+  </select></div>
+  <div class="tbGroup"><span class="tbLabel">Stil</span><input type="color" id="colorPicker" value="#ffd60a" title="Färg"><select id="fontSize" title="Textstorlek">
     <option value="6">6</option>
     <option value="8">8</option>
     <option value="9">9</option>
@@ -83,8 +66,7 @@
     <option value="56">56</option>
     <option value="72">72</option>
     <option value="96">96</option>
-  </select>
-  <select id="fontFamily" title="Teckensnitt">
+  </select><select id="fontFamily" title="Teckensnitt">
     <option value="helvetica" selected>Helvetica</option>
     <option value="helveticaBold">Helvetica Fet</option>
     <option value="times">Times</option>
@@ -92,22 +74,12 @@
     <option value="timesItalic">Times Kursiv</option>
     <option value="courier">Courier</option>
     <option value="courierBold">Courier Fet</option>
-  </select>
-
-  <span class="sep"></span>
-
-  <button id="btnUndo" title="Ångra senaste ändringen (Ctrl+Z)">Ångra</button>
-  <button id="btnClear" title="Ta bort alla ändringar">Rensa alla</button>
-  <button id="btnEdits" title="Visa lista över alla ändringar">Ändringar</button>
-  <button id="btnDelPage" title="Ta bort aktuell sida">Ta bort sida</button>
-  <button id="btnDupPage" title="Duplicera aktuell sida">Duplicera sida</button>
-  <button id="btnOrig" title="Ladda ner originalfilen utan ändringar">Original</button>
-  <button id="btnToWord" title="Spara texten som Word-dokument (.docx)">PDF→Word</button>
-  <button id="btnFromWord" title="Öppna en Word-fil (.docx) och gör om den till PDF">Word→PDF</button>
-  <button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button>
-  <button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button>
-  <button id="btnHelp" title="Visa kortkommandon och hjälp (? )">?</button>
-  </div>
+  </select></div>
+  <div class="tbGroup"><span class="tbLabel">Ändringar</span><button id="btnUndo" title="Ångra senaste ändringen (Ctrl+Z)">Ångra</button><button id="btnClear" title="Ta bort alla ändringar">Rensa alla</button><button id="btnEdits" title="Visa lista över alla ändringar">Ändringar</button></div>
+  <div class="tbGroup"><span class="tbLabel">Sidor</span><button id="btnDelPage" title="Ta bort aktuell sida">Ta bort sida</button><button id="btnDupPage" title="Duplicera aktuell sida">Duplicera sida</button></div>
+  <div class="tbGroup"><span class="tbLabel">Fil</span><button id="btnOrig" title="Ladda ner originalfilen utan ändringar">Original</button><button id="btnToWord" title="Spara texten som Word-dokument (.docx)">PDF→Word</button><button id="btnFromWord" title="Öppna en Word-fil (.docx) och gör om den till PDF">Word→PDF</button><button id="btnExport" title="Spara som ny PDF (Ctrl+S)">Exportera PDF</button></div>
+  <div class="tbGroup"><span class="tbLabel">Visa</span><button id="btnTheme" title="Växla mörkt/ljust läge">☀️</button><button id="btnHelp" title="Visa kortkommandon och hjälp (? )">?</button></div>
+</div>
 </header>
 
 <div id="helpPanel" hidden>
@@ -168,10 +140,10 @@
 
 <div id="statusBar"></div>
 
-<script src="vendor/pdf.js?v=1.5.0"></script>
-<script src="vendor/pdf-lib.min.js?v=1.5.0"></script>
-<script src="vendor/jszip.min.js?v=1.5.0"></script>
-<script src="app.js?v=1.5.0"></script>
+<script src="vendor/pdf.js?v=1.5.1"></script>
+<script src="vendor/pdf-lib.min.js?v=1.5.1"></script>
+<script src="vendor/jszip.min.js?v=1.5.1"></script>
+<script src="app.js?v=1.5.1"></script>
 
 </body>
 </html>

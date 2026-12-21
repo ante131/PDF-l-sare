@@ -346,3 +346,23 @@ body.tool-censor #viewerWrap, body.tool-vitmark #viewerWrap { cursor: crosshair;
 body.tool-text #viewerWrap, body.tool-note #viewerWrap, body.tool-edittext #viewerWrap,
 body.tool-highlight #viewerWrap, body.tool-underline #viewerWrap { cursor: text; }
 body.tool-eraser #viewerWrap { cursor: pointer; }
+
+/* ---- grupperad verktygsrad ---- */
+.tbGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--hover);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 3px 7px;
+}
+.tbLabel {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  margin-right: 2px;
+  user-select: none;
+}
