@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.14';
+const APP_VERSION = '1.6.15';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1297,13 +1297,15 @@ function showPopup(x, y, onOk, initial) {
 async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
-  for (let i = 0; i < doc.getPageCount(); i++) {
-    const pg = doc.getPage(i);
-    let r = ((pg.getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360;
-    if (r === 0) {
-      try { pg.node.delete(PDFLib.PDFName.of('Rotate')); } catch (err) { /* ignore */ }
-    } else {
-      pg.setRotation({ type: PDFLib.RotationTypes.Degrees, angle: r });
+  if (state.rotation !== 0 || Object.keys(state.pageRot).length > 0) {
+    for (let i = 0; i < doc.getPageCount(); i++) {
+      const pg = doc.getPage(i);
+      let r = ((pg.getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360;
+      if (r === 0) {
+        try { pg.node.delete(PDFLib.PDFName.of('Rotate')); } catch (err) { /* ignore */ }
+      } else {
+        pg.setRotation({ type: PDFLib.RotationTypes.Degrees, angle: r });
+      }
     }
   }
   if (state.pageNumbers) {
