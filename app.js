@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.23';
+const APP_VERSION = '1.6.24';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1313,10 +1313,17 @@ function pageDisplayRot(doc, i) {
 async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
+  // Beräkna varje sidas totala visningsrotation EN gång innan den skrivs till
+  // dokumentet (annars skulle pageDisplayRot dubbelräkna state.rotation/pageRot
+  // efter att /Rotate redan uppdaterats, vilket gav text dubbla rotationen).
+  const rotTotal = [];
+  for (let i = 0; i < doc.getPageCount(); i++) {
+    rotTotal.push(((doc.getPage(i).getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360);
+  }
   if (state.rotation !== 0 || Object.keys(state.pageRot).length > 0) {
     for (let i = 0; i < doc.getPageCount(); i++) {
       const pg = doc.getPage(i);
-      let r = ((pg.getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360;
+      const r = rotTotal[i];
       if (r === 0) {
         try { pg.node.delete(PDFLib.PDFName.of('Rotate')); } catch (err) { /* ignore */ }
       } else {
@@ -1346,14 +1353,14 @@ async function exportPdf() {
     } else if (e.type === 'text') {
       // Texten ska INTE roteras tillsammans med sidan: rotera glyfen med sidans
       // visningsrotation sa att nettovisningen blir 0 grader (uppratt) pa samma plats.
-      const r = pageDisplayRot(doc, e.page - 1);
+      const r = rotTotal[e.page - 1];
       page.drawText(e.text, { x: e.x, y: e.y, size: e.size, font: fonts[FONT_PDF[e.font] ? e.font : 'helvetica'] || font, color: col, ...(r ? { rotate: { type: PDFLib.RotationTypes.Degrees, angle: r } } : {}) });
     } else if (e.type === 'note') {
-      const r = pageDisplayRot(doc, e.page - 1);
+      const r = rotTotal[e.page - 1];
       page.drawRectangle({ x: e.x, y: e.y, width: 16, height: 16, color: rgb(1, 0.84, 0.04) });
       page.drawText(e.text, { x: e.x + 22, y: e.y + 4, size: 10, font, color: rgb(0.2, 0.2, 0.2), ...(r ? { rotate: { type: PDFLib.RotationTypes.Degrees, angle: r } } : {}) });
     } else if (e.type === 'edittext') {
-      const r = pageDisplayRot(doc, e.page - 1);
+      const r = rotTotal[e.page - 1];
       const pad = 1.5;
       for (const q of e.quads) page.drawRectangle({ x: q.x - pad, y: q.y - pad, width: q.w + 2 * pad, height: q.h + 2 * pad, color: rgb(1, 1, 1) });
       const q0 = e.quads[0];

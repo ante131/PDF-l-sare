@@ -1,7 +1,7 @@
 ## Kör igång
 
-- **Öppna direkt i webbläsaren (ingen nedladdning behövs):** https://cdn.jsdelivr.net/gh/ante131/PDF-l-sare@main/pdf-lasare-v1.6.23.html
-- **Ladda ner senaste versionen som fil:** [pdf-lasare-v1.6.23.html på GitHub](https://github.com/ante131/PDF-l-sare/blob/main/pdf-lasare-v1.6.23.html) → klicka på nedladdningspilen (⬇) uppe till höger. Versionsmärkta filer finns också, t.ex. `pdf-lasare-v1.5.5.html`.
+- **Öppna direkt i webbläsaren (ingen nedladdning behövs):** https://cdn.jsdelivr.net/gh/ante131/PDF-l-sare@main/pdf-lasare-v1.6.24.html
+- **Ladda ner senaste versionen som fil:** [pdf-lasare-v1.6.24.html på GitHub](https://github.com/ante131/PDF-l-sare/blob/main/pdf-lasare-v1.6.24.html) → klicka på nedladdningspilen (⬇) uppe till höger. Versionsmärkta filer finns också, t.ex. `pdf-lasare-v1.5.5.html`.
 
 # PDF-läsare
 
