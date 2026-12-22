@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.6';
+const APP_VERSION = '1.6.8';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
