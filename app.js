@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.18';
+const APP_VERSION = '1.6.19';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1306,6 +1306,10 @@ function showPopup(x, y, onOk, initial) {
 
 /* ---------- Export ---------- */
 
+function pageDisplayRot(doc, i) {
+  return ((doc.getPage(i).getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360;
+}
+
 async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
@@ -1340,7 +1344,8 @@ async function exportPdf() {
     } else if (e.type === 'underline') {
       for (const q of e.quads) page.drawRectangle({ x: q.x, y: q.y, width: q.w, height: Math.max(1, q.h * 0.1), color: col, opacity: 0.9 });
     } else if (e.type === 'text') {
-      page.drawText(e.text, { x: e.x, y: e.y, size: e.size, font: fonts[FONT_PDF[e.font] ? e.font : 'helvetica'] || font, color: col });
+      const r = pageDisplayRot(doc, e.page - 1);
+      page.drawText(e.text, { x: e.x, y: e.y, size: e.size, font: fonts[FONT_PDF[e.font] ? e.font : 'helvetica'] || font, color: col, rotate: r ? { type: PDFLib.RotationTypes.Degrees, angle: -r } : undefined });
     } else if (e.type === 'note') {
       page.drawRectangle({ x: e.x, y: e.y, width: 16, height: 16, color: rgb(1, 0.84, 0.04) });
       page.drawText(e.text, { x: e.x + 22, y: e.y + 4, size: 10, font, color: rgb(0.2, 0.2, 0.2) });
@@ -1348,7 +1353,8 @@ async function exportPdf() {
       const pad = 1.5;
       for (const q of e.quads) page.drawRectangle({ x: q.x - pad, y: q.y - pad, width: q.w + 2 * pad, height: q.h + 2 * pad, color: rgb(1, 1, 1) });
       const q0 = e.quads[0];
-      page.drawText(e.text, { x: q0.x, y: q0.y + q0.h * 0.2, size: e.size, font: fonts[FONT_PDF[e.font] ? e.font : 'helvetica'] || font, color: col });
+      const r2 = pageDisplayRot(doc, e.page - 1);
+      page.drawText(e.text, { x: q0.x, y: q0.y + q0.h * 0.2, size: e.size, font: fonts[FONT_PDF[e.font] ? e.font : 'helvetica'] || font, color: col, rotate: r2 ? { type: PDFLib.RotationTypes.Degrees, angle: -r2 } : undefined });
     } else if (e.type === 'rect') {
       if (e.filled) page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, color: col, borderColor: col, borderWidth: 2 });
       else page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, borderColor: col, borderWidth: 2 });
