@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.12';
+const APP_VERSION = '1.6.13';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -284,7 +284,7 @@ async function textItemsToQuads(n, rect) {
     if (!it.str || !it.str.trim()) continue;
     const x = it.transform[4], y = it.transform[5];
     const w = it.width || 0, h = it.height || 10;
-    if (x < rect.x + rect.w + 2 && x + w > rect.x - 2 && y < rect.y + rect.h + 2 && y - h * 0.2 > rect.y - h) {
+    if (x + w > rect.x + 1 && x < rect.x + rect.w - 1 && y < rect.y + rect.h && y - h * 0.2 > rect.y - h) {
       const key = Math.round(y / 3);
       if (!lines.has(key)) lines.set(key, { y, h, x0: x, x1: x + w });
       else {
