@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.15';
+const APP_VERSION = '1.6.16';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -266,6 +266,15 @@ function paintSelection() {
 document.addEventListener('selectionchange', paintSelection);
 window.addEventListener('scroll', paintSelection, true);
 window.addEventListener('resize', paintSelection);
+
+function clientDeltaToPdf(d, x0, y0, x1, y1) {
+  const p = state.pages.get(d.page);
+  if (!p) return [0, 0];
+  const rect = p.shell.getBoundingClientRect();
+  const a = d.vp.convertToPdfPoint(x0 - rect.left, y0 - rect.top);
+  const b = d.vp.convertToPdfPoint(x1 - rect.left, y1 - rect.top);
+  return [b[0] - a[0], b[1] - a[1]];
+}
 
 function widenTextSpans(container) {
   for (const span of container.querySelectorAll('span')) {
@@ -1468,8 +1477,7 @@ window.addEventListener('mousemove', (e) => {
     const d = state.editDrag;
     const ed = state.edits.find((x) => x.id === d.id);
     if (!ed) { state.editDrag = null; return; }
-    const scale = d.vp.scale || 1;
-    const dx = (e.clientX - d.sx) / scale, dy = -(e.clientY - d.sy) / scale;
+    const [dx, dy] = clientDeltaToPdf(d, d.sx, d.sy, e.clientX, e.clientY);
     if (ed.x !== undefined) { ed.x = d.orig.x + dx; ed.y = d.orig.y + dy; }
     if (ed.x1 !== undefined) { ed.x1 = d.orig.x1 + dx; ed.y1 = d.orig.y1 + dy; ed.x2 = d.orig.x2 + dx; ed.y2 = d.orig.y2 + dy; }
     updateOverlay(d.page, d.vp);
@@ -1482,12 +1490,14 @@ window.addEventListener('mousemove', (e) => {
     const scale = d.vp.scale || 1;
     if (d.resize) {
       ed.size = Math.max(6, Math.min(200, d.osize + (e.clientY - d.sy) / scale));
-    } else if (ed.type === 'edittext') {
-      const dx = (e.clientX - d.sx) / scale, dy = -(e.clientY - d.sy) / scale;
-      for (const q of ed.quads) { q.x += dx; q.y += dy; }
     } else {
-      ed.x = d.ox + (e.clientX - d.sx) / scale;
-      ed.y = d.oy - (e.clientY - d.sy) / scale;
+      const [dx, dy] = clientDeltaToPdf(d, d.sx, d.sy, e.clientX, e.clientY);
+      if (ed.type === 'edittext') {
+        for (const q of ed.quads) { q.x += dx; q.y += dy; }
+      } else {
+        ed.x = d.ox + dx;
+        ed.y = d.oy + dy;
+      }
     }
     updateOverlay(d.page, d.vp);
     return;
