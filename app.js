@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.17';
+const APP_VERSION = '1.6.18';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1332,12 +1332,6 @@ async function exportPdf() {
   const fonts = {};
   for (const [k, name] of Object.entries(FONT_PDF)) fonts[k] = await doc.embedFont(StandardFonts[name]);
   const font = fonts.helvetica;
-  if (state.rotation) {
-    for (let i = 0; i < doc.getPageCount(); i++) {
-      const pg = doc.getPage(i);
-      pg.setRotation(degrees((pg.getRotation().angle + state.rotation) % 360));
-    }
-  }
   for (const e of state.edits) {
     const page = doc.getPage(e.page - 1);
     const col = toRgb(e.color);
