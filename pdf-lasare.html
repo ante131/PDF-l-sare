@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.6.16 (enkel fil)</title>
+<title>PDF-läsare v1.6.17 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -77061,7 +77061,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.6.16';
+const APP_VERSION = '1.6.17';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77158,7 +77158,10 @@ function updateStatus() {
     const zoomPct = state.fitMode === 'width' ? 'Anpassad bredd' : state.fitMode === 'page' ? 'Anpassad sida' : Math.round(state.scale * 100) + '%';
     el.innerHTML = '';
     const mk = (t) => { const s = document.createElement('span'); s.textContent = t; el.appendChild(s); };
-    if (state.doc) mk('Sida ' + state.pageNum + ' / ' + state.pageCount);
+    if (state.doc) {
+      mk('Sida ' + state.pageNum + ' / ' + state.pageCount);
+      mk('Rotation: ' + (((state.baseViewports[state.pageNum]?.rotation || 0) + state.rotation + (state.pageRot[state.pageNum] || 0)) % 360 + 360) % 360 + '°');
+    }
     mk('Zoom: ' + zoomPct);
     mk('Verktyg: ' + (TOOL_NAMES[state.tool] || state.tool));
     mk('Ändringar: ' + state.edits.length);

@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.16';
+const APP_VERSION = '1.6.17';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -95,7 +95,10 @@ function updateStatus() {
     const zoomPct = state.fitMode === 'width' ? 'Anpassad bredd' : state.fitMode === 'page' ? 'Anpassad sida' : Math.round(state.scale * 100) + '%';
     el.innerHTML = '';
     const mk = (t) => { const s = document.createElement('span'); s.textContent = t; el.appendChild(s); };
-    if (state.doc) mk('Sida ' + state.pageNum + ' / ' + state.pageCount);
+    if (state.doc) {
+      mk('Sida ' + state.pageNum + ' / ' + state.pageCount);
+      mk('Rotation: ' + (((state.baseViewports[state.pageNum]?.rotation || 0) + state.rotation + (state.pageRot[state.pageNum] || 0)) % 360 + 360) % 360 + '°');
+    }
     mk('Zoom: ' + zoomPct);
     mk('Verktyg: ' + (TOOL_NAMES[state.tool] || state.tool));
     mk('Ändringar: ' + state.edits.length);
