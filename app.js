@@ -42,6 +42,7 @@ const state = {
   editDrag: null,
   selEdit: null,
   pageNumbers: false,
+  pageRot: {},
   edits: [],
   editSeq: 0,
   search: { query: '', perPage: new Map(), flat: [], index: -1 },
@@ -108,7 +109,7 @@ function currentViewportFor(n) {
   const page = stateDocPage(n);
   if (!page) return null;
   const base = state.baseViewports[n];
-  return page.getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
+  return page.getViewport({ scale: computeScale(n), rotation: effRot(n) });
 }
 
 function attachTextAffordances(g, e, n, viewport, x, y, fs) {
@@ -303,7 +304,7 @@ function drawDragPreview(n, a, b) {
   const page = stateDocPage(n);
   if (!page) return;
   const base = state.baseViewports[n];
-  const viewport = page.getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
+  const viewport = page.getViewport({ scale: computeScale(n), rotation: effRot(n) });
   let pv = p.svg.querySelector('.dragPreview');
   if (!pv) {
     pv = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -707,6 +708,11 @@ async function createSamplePdf() {
 const docPages = new Map();
 function stateDocPage(n) { return docPages.get(n); }
 
+function effRot(n) {
+  const base = state.baseViewports[n];
+  return ((base ? base.rotation : 0) + state.rotation + (state.pageRot[n] || 0)) % 360;
+}
+
 function computeScale(n) {
   const base = state.baseViewports[n];
   const wrap = $('#viewerWrap');
@@ -815,7 +821,7 @@ async function renderPage(n) {
   docPages.set(n, page);
   const base = state.baseViewports[n];
   const scale = computeScale(n);
-  const viewport = page.getViewport({ scale, rotation: (base.rotation + state.rotation) % 360 });
+  const viewport = page.getViewport({ scale, rotation: effRot(n) });
 
   p.shell.style.width = viewport.width + 'px';
   p.shell.style.height = viewport.height + 'px';
@@ -1031,7 +1037,7 @@ function eventToPdfPoint(e, n) {
   const rect = p.shell.getBoundingClientRect();
   const base = state.baseViewports[n];
   const scale = computeScale(n);
-  const viewport = page.getViewport({ scale, rotation: (base.rotation + state.rotation) % 360 });
+  const viewport = page.getViewport({ scale, rotation: effRot(n) });
   const pt = viewport.convertToPdfPoint(e.clientX - rect.left, e.clientY - rect.top);
   return { x: pt[0], y: pt[1] };
 }
@@ -1047,7 +1053,7 @@ function addEdit(edit) {
   const p = state.pages.get(edit.page);
   if (p) {
     const base = state.baseViewports[edit.page];
-    const viewport = stateDocPage(edit.page).getViewport({ scale: computeScale(edit.page), rotation: (base.rotation + state.rotation) % 360 });
+    const viewport = stateDocPage(edit.page).getViewport({ scale: computeScale(edit.page), rotation: effRot(n) });
     updateOverlay(edit.page, viewport);
   }
 }
@@ -1061,7 +1067,7 @@ function removeEdit(id) {
     const p = state.pages.get(page);
     if (p) {
       const base = state.baseViewports[page];
-      const viewport = stateDocPage(page).getViewport({ scale: computeScale(page), rotation: (base.rotation + state.rotation) % 360 });
+      const viewport = stateDocPage(page).getViewport({ scale: computeScale(page), rotation: effRot(n) });
       updateOverlay(page, viewport);
     }
   }
@@ -1072,6 +1078,15 @@ function updateOverlay(n, viewport) {
   if (!p) return;
   const svg = p.svg;
   svg.innerHTML = '';
+  for (let i = 0; i < doc.getPageCount(); i++) {
+    const pg = doc.getPage(i);
+    let r = ((pg.getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360;
+    if (r === 0) {
+      try { pg.node.delete(PDFLib.PDFName.of('Rotate')); } catch (err) { /* ignore */ }
+    } else {
+      pg.setRotation({ type: PDFLib.RotationTypes.Degrees, angle: r });
+    }
+  }
   if (state.pageNumbers) {
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     t.setAttribute('x', viewport.width / 2);
@@ -1238,7 +1253,7 @@ function selectionToQuads(n) {
   if (!p || !page) return null;
   const shellRect = p.shell.getBoundingClientRect();
   const base = state.baseViewports[n];
-  const viewport = page.getViewport({ scale: computeScale(n), rotation: (base.rotation + state.rotation) % 360 });
+  const viewport = page.getViewport({ scale: computeScale(n), rotation: effRot(n) });
   const range = sel.getRangeAt(0);
   const rects = [...range.getClientRects()].filter((r) =>
     r.left < shellRect.right && r.right > shellRect.left && r.top < shellRect.bottom && r.bottom > shellRect.top
@@ -1366,6 +1381,13 @@ $('#viewerWrap').addEventListener('scroll', updateCurrentPage);
 $('#btnZoomIn').addEventListener('click', () => { zoomBy(1.2); updateStatus(); });
 $('#btnZoomOut').addEventListener('click', () => { zoomBy(1 / 1.2); updateStatus(); });
 $('#zoomSelect').addEventListener('change', (e) => { setZoom(e.target.value); updateStatus(); });
+$('#btnRotatePage').addEventListener('click', async () => {
+  state.pageRot[state.pageNum] = ((state.pageRot[state.pageNum] || 0) + 90) % 360;
+  const p = state.pages.get(state.pageNum);
+  if (p) { p.visible = false; p.rendered = false; }
+  rerender();
+  updateStatus();
+});
 $('#btnRotate').addEventListener('click', () => { state.rotation = (state.rotation + 90) % 360; rerender(); });
 $('#btnHelp').addEventListener('click', () => { const p = $('#helpPanel'); p.hidden = !p.hidden; });
 $('#btnHelpClose').addEventListener('click', () => { $('#helpPanel').hidden = true; });
