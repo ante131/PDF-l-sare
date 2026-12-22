@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.6.4 (enkel fil)</title>
+<title>PDF-läsare v1.6.5 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -77061,7 +77061,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.6.4';
+const APP_VERSION = '1.6.5';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -77265,11 +77265,21 @@ const FONT_PDF = {
   courierBold: 'CourierBold',
 };
 
-function shapeGeom(shape, x, y, w, h) {
+function shapeGeom(shape, x, y, w, h, vec) {
   const cx = x + w / 2, cy = y + h / 2;
   if (shape === 'circle') return { ellipse: { cx, cy, rx: Math.min(w, h) / 2, ry: Math.min(w, h) / 2 } };
   if (shape === 'ellipse') return { ellipse: { cx, cy, rx: w / 2, ry: h / 2 } };
-  if (shape === 'arrow') return { segs: [[x, cy, x + w, cy], [x + w, cy, x + w * 0.75, cy + h * 0.2], [x + w, cy, x + w * 0.75, cy - h * 0.2]], closed: false };
+  if (shape === 'arrow') {
+    const x1 = vec ? vec[0] : x, y1 = vec ? vec[1] : cy, x2 = vec ? vec[2] : x + w, y2 = vec ? vec[3] : cy;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const hs = Math.min(20, L * 0.3);
+    return { segs: [
+      [x1, y1, x2, y2],
+      [x2, y2, x2 - hs * Math.cos(ang - 0.45), y2 - hs * Math.sin(ang - 0.45)],
+      [x2, y2, x2 - hs * Math.cos(ang + 0.45), y2 - hs * Math.sin(ang + 0.45)],
+    ], closed: false };
+  }
   if (shape === 'triangle') return { segs: [[x, y, x + w, y], [x + w, y, cx, y + h], [cx, y + h, x, y]], closed: true };
   if (shape === 'check') return { segs: [[x + w * 0.1, y + h * 0.45, x + w * 0.4, y + h * 0.15], [x + w * 0.4, y + h * 0.15, x + w * 0.9, y + h * 0.85]], closed: false };
   if (shape === 'cross') return { segs: [[x, y, x + w, y + h], [x + w, y, x, y + h]], closed: false };
@@ -77388,7 +77398,7 @@ function drawDragPreview(n, a, b) {
     r.setAttribute('stroke-dasharray', '6 4');
     pv.appendChild(r);
   } else if (state.tool === 'shape') {
-    const geom = shapeGeom(state.shape, x, y, w, h);
+    const geom = shapeGeom(state.shape, x, y, w, h, state.shape === 'arrow' ? [a.x, a.y, b.x, b.y] : null);
     if (geom.ellipse) {
       const [cx, cy] = toVp(geom.ellipse.cx, geom.ellipse.cy);
       const el = document.createElementNS(NS, 'ellipse');
@@ -78236,7 +78246,7 @@ function updateOverlay(n, viewport) {
       l.setAttribute('stroke-width', 2);
       g.appendChild(l);
     } else if (e.type === 'shape') {
-      const geom = shapeGeom(e.shape, e.x, e.y, e.w, e.h);
+      const geom = shapeGeom(e.shape, e.x, e.y, e.w, e.h, e.x1 !== undefined ? [e.x1, e.y1, e.x2, e.y2] : null);
       if (geom.ellipse) {
         const [cx, cy] = toVp(geom.ellipse.cx, geom.ellipse.cy);
         const el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
@@ -78245,7 +78255,6 @@ function updateOverlay(n, viewport) {
         el.setAttribute('rx', geom.ellipse.rx * viewport.scale);
         el.setAttribute('ry', geom.ellipse.ry * viewport.scale);
         el.setAttribute('fill', e.filled ? e.color : 'none');
-        if (e.filled) el.setAttribute('opacity', 0.35);
         el.setAttribute('stroke', e.color);
         el.setAttribute('stroke-width', 2);
         g.appendChild(el);
@@ -78370,7 +78379,7 @@ async function exportPdf() {
     } else if (e.type === 'line') {
       page.drawLine({ start: { x: e.x1, y: e.y1 }, end: { x: e.x2, y: e.y2 }, thickness: 2, color: col });
     } else if (e.type === 'shape') {
-      const geom = shapeGeom(e.shape, e.x, e.y, e.w, e.h);
+      const geom = shapeGeom(e.shape, e.x, e.y, e.w, e.h, e.x1 !== undefined ? [e.x1, e.y1, e.x2, e.y2] : null);
       if (geom.ellipse) {
         page.drawEllipse({ x: geom.ellipse.cx, y: geom.ellipse.cy, xScale: geom.ellipse.rx, yScale: geom.ellipse.ry, borderColor: col, borderWidth: 2, color: e.filled ? col : undefined });
       } else {
@@ -78548,7 +78557,9 @@ document.addEventListener('mouseup', (e) => {
       return;
     }
     if (state.tool === 'rect' || state.tool === 'shape') {
-      addEdit({ type: state.tool, shape: state.shape, page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked });
+      const ed = { type: state.tool, shape: state.shape, page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: $('#fillRect').checked };
+      if (state.tool === 'shape' && state.shape === 'arrow') { ed.x1 = pt.x; ed.y1 = pt.y; ed.x2 = cur.x; ed.y2 = cur.y; }
+      addEdit(ed);
     } else if (state.tool === 'vitmark') {
       addEdit({ type: 'rect', page: n, x: Math.min(pt.x, cur.x), y: Math.min(pt.y, cur.y), w: Math.abs(pt.x - cur.x), h: Math.abs(pt.y - cur.y), filled: true, color: '#ffffff' });
     } else if (state.tool === 'censor') {
