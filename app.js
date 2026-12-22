@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.10';
+const APP_VERSION = '1.6.11';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1078,15 +1078,6 @@ function updateOverlay(n, viewport) {
   if (!p) return;
   const svg = p.svg;
   svg.innerHTML = '';
-  for (let i = 0; i < doc.getPageCount(); i++) {
-    const pg = doc.getPage(i);
-    let r = ((pg.getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360;
-    if (r === 0) {
-      try { pg.node.delete(PDFLib.PDFName.of('Rotate')); } catch (err) { /* ignore */ }
-    } else {
-      pg.setRotation({ type: PDFLib.RotationTypes.Degrees, angle: r });
-    }
-  }
   if (state.pageNumbers) {
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     t.setAttribute('x', viewport.width / 2);
@@ -1302,6 +1293,15 @@ function showPopup(x, y, onOk, initial) {
 async function exportPdf() {
   if (!state.rawBytes) return;
   const doc = await PDFDocument.load(state.rawBytes);
+  for (let i = 0; i < doc.getPageCount(); i++) {
+    const pg = doc.getPage(i);
+    let r = ((pg.getRotation().angle + state.rotation + (state.pageRot[i + 1] || 0)) % 360 + 360) % 360;
+    if (r === 0) {
+      try { pg.node.delete(PDFLib.PDFName.of('Rotate')); } catch (err) { /* ignore */ }
+    } else {
+      pg.setRotation({ type: PDFLib.RotationTypes.Degrees, angle: r });
+    }
+  }
   if (state.pageNumbers) {
     const pf = await doc.embedFont(StandardFonts.Helvetica);
     for (let i = 0; i < doc.getPageCount(); i++) {
