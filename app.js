@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.9';
+const APP_VERSION = '1.6.10';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1053,7 +1053,7 @@ function addEdit(edit) {
   const p = state.pages.get(edit.page);
   if (p) {
     const base = state.baseViewports[edit.page];
-    const viewport = stateDocPage(edit.page).getViewport({ scale: computeScale(edit.page), rotation: effRot(n) });
+    const viewport = stateDocPage(edit.page).getViewport({ scale: computeScale(edit.page), rotation: effRot(edit.page) });
     updateOverlay(edit.page, viewport);
   }
 }
@@ -1067,7 +1067,7 @@ function removeEdit(id) {
     const p = state.pages.get(page);
     if (p) {
       const base = state.baseViewports[page];
-      const viewport = stateDocPage(page).getViewport({ scale: computeScale(page), rotation: effRot(n) });
+      const viewport = stateDocPage(page).getViewport({ scale: computeScale(page), rotation: effRot(page) });
       updateOverlay(page, viewport);
     }
   }
