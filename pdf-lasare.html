@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF-läsare v1.6.11 (enkel fil)</title>
+<title>PDF-läsare v1.6.12 (enkel fil)</title>
 <style>
 :root[data-theme="dark"] {
   --bg: #1b1b1d;
@@ -77061,7 +77061,7 @@ const pdfjsBuild = 'ce8716743';
 //# sourceMappingURL=pdf.worker.js.map
 </script>
 <script>
-const APP_VERSION = '1.6.11';
+const APP_VERSION = '1.6.12';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -78447,7 +78447,7 @@ $('#zoomSelect').addEventListener('change', (e) => { setZoom(e.target.value); up
 $('#btnRotatePage').addEventListener('click', async () => {
   state.pageRot[state.pageNum] = ((state.pageRot[state.pageNum] || 0) + 90) % 360;
   const p = state.pages.get(state.pageNum);
-  if (p) { p.visible = false; p.rendered = false; }
+  if (p) { p.rendered = false; p.key = null; }
   rerender();
   updateStatus();
 });

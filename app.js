@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.11';
+const APP_VERSION = '1.6.12';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -1384,7 +1384,7 @@ $('#zoomSelect').addEventListener('change', (e) => { setZoom(e.target.value); up
 $('#btnRotatePage').addEventListener('click', async () => {
   state.pageRot[state.pageNum] = ((state.pageRot[state.pageNum] || 0) + 90) % 360;
   const p = state.pages.get(state.pageNum);
-  if (p) { p.visible = false; p.rendered = false; }
+  if (p) { p.rendered = false; p.key = null; }
   rerender();
   updateStatus();
 });
