@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.5';
+const APP_VERSION = '1.6.6';
 
 const pdfjsLib = window.pdfjsLib;
 const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
@@ -39,6 +39,7 @@ const state = {
   shape: 'circle',
   color: '#000000',
   textDrag: null,
+  editDrag: null,
   selEdit: null,
   pageNumbers: false,
   edits: [],
@@ -347,10 +348,10 @@ function drawDragPreview(n, a, b) {
       el.setAttribute('stroke-dasharray', '6 4');
       pv.appendChild(el);
     } else {
-      const d = geom.segs.map((s, i) => {
+      const d = geom.segs.map((s) => {
         const [ax, ay] = toVp(s[0], s[1]);
         const [bx, by] = toVp(s[2], s[3]);
-        return (i === 0 ? 'M' : 'L') + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' L' + bx.toFixed(1) + ' ' + by.toFixed(1);
+        return `M${ax.toFixed(1)} ${ay.toFixed(1)} L${bx.toFixed(1)} ${by.toFixed(1)}`;
       }).join(' ') + (geom.closed ? ' Z' : '');
       const pa = document.createElementNS(NS, 'path');
       pa.setAttribute('d', d);
@@ -363,7 +364,7 @@ function drawDragPreview(n, a, b) {
 }
 
 function segsToPath(segs, closed) {
-  return segs.map((s, i) => (i === 0 ? 'M' : 'L') + s[0].toFixed(2) + ' ' + s[1].toFixed(2) + ' ' + s[2].toFixed(2) + ' ' + s[3].toFixed(2)).join(' ') + (closed ? ' Z' : '');
+  return segs.map((s) => `M${s[0].toFixed(2)} ${s[1].toFixed(2)} L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join(' ') + (closed ? ' Z' : '');
 }
 
 function renderEditList() {
@@ -1196,10 +1197,10 @@ function updateOverlay(n, viewport) {
         el.setAttribute('stroke-width', 2);
         g.appendChild(el);
       } else {
-        const d = geom.segs.map((s, i) => {
+        const d = geom.segs.map((s) => {
           const [ax, ay] = toVp(s[0], s[1]);
           const [bx, by] = toVp(s[2], s[3]);
-          return (i === 0 ? 'M' : 'L') + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' L' + bx.toFixed(1) + ' ' + by.toFixed(1);
+          return `M${ax.toFixed(1)} ${ay.toFixed(1)} L${bx.toFixed(1)} ${by.toFixed(1)}`;
         }).join(' ') + (geom.closed ? ' Z' : '');
         const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         p.setAttribute('d', d);
@@ -1214,6 +1215,17 @@ function updateOverlay(n, viewport) {
       ev.stopPropagation();
       removeEdit(e.id);
     });
+    if (state.tool === 'select' && ['rect', 'line', 'shape'].includes(e.type)) {
+      g.style.pointerEvents = 'auto';
+      g.style.cursor = 'move';
+      g.addEventListener('mousedown', (ev) => {
+        if (state.tool !== 'select') return;
+        ev.stopPropagation();
+        ev.preventDefault();
+        state.selEdit = e.id;
+        state.editDrag = { id: e.id, page: n, sx: ev.clientX, sy: ev.clientY, vp: viewport, orig: { x: e.x, y: e.y, x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 } };
+      });
+    }
     svg.appendChild(g);
   }
 }
@@ -1424,6 +1436,17 @@ document.addEventListener('mousedown', (e) => {
 });
 
 window.addEventListener('mousemove', (e) => {
+  if (state.editDrag) {
+    const d = state.editDrag;
+    const ed = state.edits.find((x) => x.id === d.id);
+    if (!ed) { state.editDrag = null; return; }
+    const scale = d.vp.scale || 1;
+    const dx = (e.clientX - d.sx) / scale, dy = -(e.clientY - d.sy) / scale;
+    if (ed.x !== undefined) { ed.x = d.orig.x + dx; ed.y = d.orig.y + dy; }
+    if (ed.x1 !== undefined) { ed.x1 = d.orig.x1 + dx; ed.y1 = d.orig.y1 + dy; ed.x2 = d.orig.x2 + dx; ed.y2 = d.orig.y2 + dy; }
+    updateOverlay(d.page, d.vp);
+    return;
+  }
   if (state.textDrag) {
     const d = state.textDrag;
     const ed = state.edits.find((x) => x.id === d.id);
@@ -1450,6 +1473,7 @@ window.addEventListener('mousemove', (e) => {
 });
 
 document.addEventListener('mouseup', (e) => {
+  if (state.editDrag) { state.editDrag = null; updateStatus(); return; }
   if (state.textDrag) { state.textDrag = null; updateStatus(); return; }
   if (state.dragStart) {
     const { n, pt, cur } = state.dragStart;
